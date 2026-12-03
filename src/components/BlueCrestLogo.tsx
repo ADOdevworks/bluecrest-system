@@ -5,7 +5,7 @@ import React from 'react';
 interface BlueCrestLogoProps {
   className?: string;
   size?: number;
-  variant?: 'shield' | 'full' | 'watermark' | 'seal';
+  variant?: 'shield' | 'full' | 'watermark' | 'seal' | 'gold';
 }
 
 export default function BlueCrestLogo({
