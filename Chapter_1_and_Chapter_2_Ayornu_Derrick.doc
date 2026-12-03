@@ -1,0 +1,343 @@
+﻿<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<title>BlueCrest Final Project - Chapter 1 & 2</title>
+<!--[if gte mso 9]>
+<xml>
+ <w:WordDocument>
+  <w:View>Print</w:View>
+  <w:Zoom>100</w:Zoom>
+  <w:DoNotOptimizeForBrowser/>
+ </w:WordDocument>
+</xml>
+<![endif]-->
+<style>
+  @page {
+    size: 8.5in 11.0in;
+    margin: 1.0in 1.0in 1.0in 1.0in;
+    mso-header-margin: 0.5in;
+    mso-footer-margin: 0.5in;
+  }
+  body {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 12.0pt;
+    line-height: 1.5;
+    color: #000000;
+    text-align: justify;
+  }
+  h1 {
+    font-size: 15.0pt;
+    font-weight: bold;
+    text-align: center;
+    color: #0b2b6b;
+    margin-top: 18pt;
+    margin-bottom: 12pt;
+    text-transform: uppercase;
+  }
+  h2 {
+    font-size: 13.0pt;
+    font-weight: bold;
+    color: #000000;
+    margin-top: 14pt;
+    margin-bottom: 6pt;
+  }
+  h3 {
+    font-size: 12.0pt;
+    font-weight: bold;
+    color: #000000;
+    margin-top: 10pt;
+    margin-bottom: 4pt;
+  }
+  p {
+    margin-top: 0pt;
+    margin-bottom: 6pt;
+    text-indent: 0pt;
+  }
+  ul {
+    margin-top: 0pt;
+    margin-bottom: 6pt;
+    padding-left: 20pt;
+  }
+  li {
+    margin-bottom: 4pt;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8pt;
+    margin-bottom: 12pt;
+    font-size: 10.5pt;
+  }
+  th {
+    background-color: #0b2b6b;
+    color: #ffffff;
+    font-weight: bold;
+    border: 1px solid #000000;
+    padding: 6pt;
+    text-align: center;
+  }
+  td {
+    border: 1px solid #000000;
+    padding: 5pt;
+    vertical-align: top;
+  }
+  .page-break {
+    page-break-before: always;
+  }
+  .math-formula {
+    text-align: center;
+    font-weight: bold;
+    font-size: 13pt;
+    margin: 10pt 0;
+    color: #0b2b6b;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== CHAPTER ONE ==================== -->
+<h1>CHAPTER ONE: INTRODUCTION</h1>
+
+<h2>1.1 Background of the Study</h2>
+<p>In modern tertiary institutions, administrative integrity relies heavily on maintaining rigorous student records, statutory compliance auditing, and structured post-graduation career tracking. The final stage of the undergraduate academic lifecycle is the exit clearance exercise—a mandatory administrative process requiring graduating candidates to account for institutional property, settle outstanding financial obligations, and secure formal approvals across multiple academic and administrative units. Efficiently executing these exit protocols is necessary not only for internal institutional governance but also for meeting quality assurance and accreditation standards enforced by statutory authorities such as the Ghana Tertiary Education Commission (GTEC).</p>
+
+<p>Empirical findings in educational informatics confirm that replacing paper-bound institutional workflows with decentralized, web-based clearance ledgers substantially reduces administrative latency, eliminates operational bottlenecks, and mitigates the risk of record falsification (Eweoya et al., 2025; Izah, 2018). Simultaneously, the contemporary labor market increasingly expects computing and applied technology graduates to provide verifiable evidence of practical capability. Static curriculum vitae often fail to capture software architectural competencies, algorithmic designs, or capstone engineering artifacts. To overcome this limitation, electronic portfolios (e-portfolios) have become recognized instruments for curating verified project repositories, demonstrating competencies, and enhancing graduate employability (Hamilton et al., 2023; Mitchell et al., 2021).</p>
+
+<p>At BlueCrest University College in Accra, Ghana, the prevailing exit clearance model remains predominantly manual and paper-dependent. Graduating students must physically move paper clearance slips across dispersed offices—notably the Finance and Accounts Department, the Academic Registry, the Library, and the Office of Student Affairs. This manual routing frequently creates long queues, incurs substantial travel costs for students who have completed their coursework, and increases the vulnerability of physical clearance records to misplacement or forgery.</p>
+
+<p>Concurrently, post-graduation alumni engagement and employment assistance at the institution operate primarily through unstructured communication channels, such as an administrative WhatsApp broadcast group managed by the Alumni Relations Office. While instant messaging facilitates immediate broadcast of job vacancy advertisements, it lacks database indexing, multi-parameter querying, technical artifact verification, and algorithmic matching capabilities. Consequently, the Alumni Coordinator is forced to rely on manual, time-consuming CV reviews to identify candidates whose capabilities match specific corporate job descriptions.</p>
+
+<p>To resolve these administrative bottlenecks, this study develops and evaluates the <b>Autonomous Exit Clearance and Graduate Portfolio System (ExitFlow)</b> for BlueCrest University College. The platform establishes an integrated digital environment combining: (1) an asynchronous multi-departmental clearance ledger with digital sign-offs, immutable audit trails, and real-time cross-tab state synchronization; (2) a structured 4-tier graduate technical capstone portfolio; and (3) a discrete set-theoretic market alignment engine that calculates mathematical compatibility indices between candidate skill sets and dynamic industry vacancy requirements.</p>
+
+<h2>1.2 Problem Statement</h2>
+<p>The administrative operations governing student exit clearance and alumni talent matching at BlueCrest University College face three primary structural challenges:</p>
+<ul>
+  <li><b>Operational Latency and Paper-Slip Vulnerabilities:</b> The existing clearance workflow requires students to obtain physical rubber stamps and manual signatures from multiple departments. This process introduces severe operational delays. Clearance officers are frequently engaged in lectures, faculty board meetings, or administrative duties, forcing students to make repeated, expensive trips to campus. Furthermore, physical clearance slips are vulnerable to loss, water damage, theft, and unauthorized stamp duplication. The absence of a real-time tracking interface leaves candidates with no visibility into their clearance status, heightening anxiety and risking deadlines for Ghana National Service Scheme (NSS) registration.</li>
+  <li><b>Post-Graduation Institutional Disconnect:</b> Once final examinations conclude, graduating students largely become disconnected from the institution's information infrastructure. Capstone software artifacts, technical portfolios, and academic achievements are archived in static, disconnected repositories. The Alumni Office lacks an indexed, central registry to track graduate career trajectories, verify emerging skills, or maintain updated contact information.</li>
+  <li><b>Absence of Algorithmic Candidate-to-Job Matching:</b> Distributing employment opportunities through informal WhatsApp groups creates significant search friction. Vacancy notices are quickly buried in conversational feeds, and the Alumni Coordinator has no computational mechanism to filter alumni profiles by GPA standing, technical stack proficiency, or capstone specialization. Screening candidates manually from chat replies introduces cognitive fatigue, delays corporate recruitment responses, and increases the likelihood of subjective bias.</li>
+</ul>
+
+<h2>1.3 Aim of the Study</h2>
+<p>The primary aim of this study is to design, develop, and evaluate an autonomous web-based platform—the <b>Autonomous Exit Clearance and Graduate Portfolio System (ExitFlow)</b>—for BlueCrest University College Ghana. The system unifies real-time multi-departmental clearance authorization with a persistent, verifiable technical portfolio and a discrete set-theoretic career alignment engine to streamline student exit workflows and graduate talent placement.</p>
+
+<h2>1.4 Objectives of the Study</h2>
+<h3>1.4.1 General Objective</h3>
+<p>To design, implement, and evaluate an Autonomous Exit Clearance and Graduate Portfolio System (ExitFlow) with real-time multi-departmental synchronization and skill-alignment capabilities for BlueCrest University College Ghana.</p>
+
+<h3>1.4.2 Specific Objectives</h3>
+<ul>
+  <li><b>1.</b> To investigate and analyze the operational workflows, administrative delays, and security vulnerabilities associated with the conventional paper-based exit clearance and manual alumni tracking processes at BlueCrest University College.</li>
+  <li><b>2.</b> To design the system architecture, relational data structures, asynchronous departmental approval pipelines, and discrete set-theoretic matching algorithms for the ExitFlow platform.</li>
+  <li><b>3.</b> To implement the software application using Next.js, TypeScript, reactive client-side state synchrony via the HTML5 BroadcastChannel protocol, and cryptographic token generation.</li>
+  <li><b>4.</b> To evaluate the system's operational efficiency, usability, and user acceptance among graduating students, alumni, and administrative officers using the Technology Acceptance Model (TAM) and comparative baseline metrics.</li>
+</ul>
+
+<h2>1.5 Research Questions / Project Questions</h2>
+<p>To achieve the stated research objectives, this study addresses the following four operational and research questions:</p>
+<ul>
+  <li><b>1.</b> What are the specific operational bottlenecks, turnaround times, and user frustrations inherent in the manual exit clearance and alumni management workflows at BlueCrest University College?</li>
+  <li><b>2.</b> How can an integrated software architecture and a discrete mathematical matching model be formulated to coordinate asynchronous departmental clearance sign-offs with graduate skill evaluation?</li>
+  <li><b>3.</b> How can modern web technologies (Next.js, TypeScript, client-side event buses, and token-based verification) be implemented to deliver an autonomous clearance and portfolio application?</li>
+  <li><b>4.</b> What are the perceived usefulness, ease of use, and overall acceptance levels of the ExitFlow platform among graduating candidates and university clearance officers when evaluated via the Technology Acceptance Model (TAM)?</li>
+</ul>
+
+<h2>1.6 Scope of the Study</h2>
+<h3>1.6.1 Functional Scope</h3>
+<p>The functional capabilities of ExitFlow comprise four primary modules: (1) Multi-Departmental Clearance Ledger: Digital approval and flagging workflows for Finance & Accounts, Academic Registry, and Student Affairs/Library, complete with audit logging and certificate synthesis; (2) 4-Tier Graduate Capstone Portfolio: A structured repository for candidates to document software architectures, technical metrics, and code repositories; (3) Discrete Set-Theoretic Market Alignment Engine: A mathematical calculation engine that evaluates candidate skill proficiencies against target market specifications; and (4) Public Credential Authenticator: A zero-knowledge verification route (/verify) allowing external organizations to confirm certificate authenticity using clearance tokens without exposing private student records.</p>
+
+<h3>1.6.2 Institutional Delimitation</h3>
+<p>This study is delimited strictly to <b>BlueCrest University College Ghana (Accra Campus)</b>. The empirical sample and system evaluation focus on final-year students, recent alumni, and designated clearance staff within the institution.</p>
+
+<h3>1.6.3 Operational Delimitations</h3>
+<p>The system is explicitly delimited from processing third-party banking credit-card payments or executing direct employment hiring decisions. Financial clearance represents administrative verification of internal fee ledger status, and the matching engine serves purely as an advisory tool for the Alumni Coordinator.</p>
+
+<h2>1.7 Significance of the Study</h2>
+<p>This study provides practical, institutional, and technical benefits across multiple stakeholder groups:</p>
+<ul>
+  <li><b>For Graduating Students:</b> Candidates gain continuous, remote visibility into their clearance progress across all departments without needing to travel to campus. Upon complete sign-off, they receive an instantly downloadable, tamper-proof Exit Clearance Certificate with a cryptographic validation token. Students also acquire a structured showcase for their technical capstones and receive objective insights into how their skills align with current job markets.</li>
+  <li><b>For Institutional Clearance Officers:</b> Administrative personnel across Finance, Academic Registry, and Student Affairs transition from repetitive manual stamping to a single-click digital sign-off dashboard. The system records immutable audit logs (capturing officer identities, timestamps, and remarks), ensuring transparency and preventing unauthorized approvals.</li>
+  <li><b>For the Alumni Relations Office:</b> The Alumni Coordinator moves away from unindexed WhatsApp chat groups to a centralized, competency-indexed database. The set-theoretic alignment engine acts as an objective decision-support tool, allowing the coordinator to instantly shortlist qualified graduates for corporate vacancies based on verified competencies.</li>
+  <li><b>For BlueCrest University College:</b> The institution modernizes its administrative operations, enhances data governance, mitigates the risk of credential forgery via public token authentication, and maintains structured, long-term connections with its alumni network.</li>
+  <li><b>For Computing Researchers:</b> The project provides an empirical reference model illustrating how workflow automation, distributed browser event buses, and discrete set theory can be synthesized to solve administrative challenges in tertiary institutions within developing economies.</li>
+</ul>
+
+<h2>1.8 Structure of the Project Report</h2>
+<p>This project report is organized into six logically connected chapters in accordance with the undergraduate research guidelines of the Department of Information Technology:</p>
+<ul>
+  <li><b>Chapter One: Introduction</b> — Establishes the foundation of the study, covering background, problem statement, research aim, general and specific objectives, research questions, scope and delimitations, significance, and report structure.</li>
+  <li><b>Chapter Two: Literature Review</b> — Presents a critical review of theoretical frameworks (DeLone & McLean IS Success Model and Technology Acceptance Model), reviews existing clearance and e-portfolio systems, establishes the research gap, and develops the conceptual solution model.</li>
+  <li><b>Chapter Three: Methodology</b> — Details the software engineering approach (Prototyping Model), target population and sampling techniques, empirical data collection instruments, technology stack justification, high-level system architectural blueprints, and ethical protocols.</li>
+  <li><b>Chapter Four: System Design and Implementation</b> — Presents the system requirements analysis, formal structural and behavioral design models (UML Use Case, Sequence, and Entity-Relationship Diagrams), detailed code implementation architectures, client-side event bus synchronization, and testing/quality assurance protocols.</li>
+  <li><b>Chapter Five: Results and Discussion</b> — Documents empirical survey findings, presents delivered interface features, evaluates user acceptance test results using TAM metrics, and discusses performance outcomes relative to project objectives.</li>
+  <li><b>Chapter Six: Conclusion and Recommendations</b> — Summarizes research achievements, provides actionable recommendations for institutional deployment at BlueCrest, discusses operational limitations, and proposes future enhancements.</li>
+</ul>
+
+<!-- ==================== CHAPTER TWO ==================== -->
+<div class="page-break"></div>
+<h1>CHAPTER TWO: LITERATURE REVIEW</h1>
+
+<h2>2.1 Introduction</h2>
+<p>This chapter establishes the scholarly and empirical foundation for the design, development, and evaluation of the <b>Autonomous Exit Clearance and Graduate Portfolio System (ExitFlow)</b> for BlueCrest University College Ghana. It synthesizes theoretical frameworks, conceptual underpinnings, empirical studies, software engineering methodologies, and existing technological artifacts relevant to tertiary exit clearance, digital competency portfolios, and algorithmic talent matching.</p>
+
+<p>In contemporary higher education literature, institutional clearance workflows, electronic portfolios, and post-graduation alumni management are frequently examined as independent, isolated domains. In practice, however, these three administrative phases represent a continuous operational trajectory for graduating candidates. This study bridges these isolated disciplines into a cohesive digital architecture combining an automated clearance ledger, a persistent technical portfolio, and a discrete set-theoretic matching engine.</p>
+
+<h2>2.2 Theoretical / Technical Framework</h2>
+<h3>2.2.1 The DeLone and McLean Information Systems Success Model</h3>
+<p>The primary theoretical framework guiding the evaluation of the ExitFlow platform is the <b>DeLone and McLean Information Systems (IS) Success Model</b>. Originally formulated by DeLone and McLean in 1992, the model synthesized empirical literature to establish a comprehensive taxonomy for measuring information systems performance. Recognizing the evolution of distributed networks, e-commerce, and interactive web services, DeLone and McLean (2003) updated the model by introducing <b>Service Quality</b> as a core input and consolidating individual and organizational impacts into the overarching dimension of <b>Net Benefits</b>.</p>
+
+<p>The updated DeLone and McLean (2003) framework posits that system success is multidimensional and interdependent. An information system cannot be judged purely on technical execution. A technically sound architecture (System Quality) is ineffective if it outputs outdated or erroneous records (Information Quality), lacks administrative responsiveness (Service Quality), or fails to achieve user adoption (Use and User Satisfaction). Table 2.1 delineates how each dimension of the DeLone and McLean model is operationalized within the ExitFlow system.</p>
+
+<p><b>Table 2.1: Operationalization of the DeLone and McLean (2003) Model for ExitFlow</b></p>
+<table>
+  <tr>
+    <th style="width: 25%;">Model Dimension</th>
+    <th style="width: 35%;">Theoretical Definition</th>
+    <th style="width: 40%;">Operational Application to ExitFlow</th>
+  </tr>
+  <tr>
+    <td><b>System Quality</b></td>
+    <td>The technical excellence, reliability, responsiveness, and usability of the software application.</td>
+    <td>Verification of sub-second page rendering, client-side event bus synchronization (BroadcastChannel), multi-tab state integrity, and zero runtime exceptions across the student dashboard.</td>
+  </tr>
+  <tr>
+    <td><b>Information Quality</b></td>
+    <td>The precision, completeness, currency, consistency, and structural clarity of system-generated data.</td>
+    <td>Ensuring audit logs, departmental approval statuses (APPROVED, FLAGGED, PENDING), GPA standing, clearance tokens, and job vacancy requirements are rendered accurately without stale reads.</td>
+  </tr>
+  <tr>
+    <td><b>Service Quality</b></td>
+    <td>The degree of administrative assistance, technical guidance, and responsive support available to end-users.</td>
+    <td>Evaluating contextual error prompts, institutional officer remarks, and administrative feedback mechanisms during user trials and system onboarding.</td>
+  </tr>
+  <tr>
+    <td><b>Use / Intention to Use</b></td>
+    <td>The extent to which prospective users actively engage with the system or demonstrate behavioral intention to adopt it.</td>
+    <td>Measuring the willingness of graduating students to monitor clearance milestones remotely, clearance officers to log digital sign-offs, and the Alumni Coordinator to query candidates through the portal.</td>
+  </tr>
+  <tr>
+    <td><b>User Satisfaction</b></td>
+    <td>The subjective assessment of users regarding their overall interaction with the software interface.</td>
+    <td>Capturing student, alumni, and administrative officer perceptions regarding the clarity of the BlueCrest visual hierarchy, ease of sign-off actions, and responsive layout accessibility.</td>
+  </tr>
+  <tr>
+    <td><b>Net Benefits</b></td>
+    <td>The measurable positive organizational impacts realized by individuals and the university.</td>
+    <td>Quantifying reductions in clearance turnaround time (from 7–14 days down to seconds), elimination of physical campus queues, complete prevention of paper slip loss, and objective candidate shortlisting.</td>
+  </tr>
+</table>
+
+<h3>2.2.2 The Technology Acceptance Model (TAM)</h3>
+<p>Complementing the institutional evaluation of DeLone and McLean, the <b>Technology Acceptance Model (TAM)</b>, originally formulated by Davis (1989), provides the psychological foundation for understanding individual user adoption. TAM posits that an individual's behavioral intention to utilize an information system is governed primarily by two core cognitive beliefs: <b>Perceived Usefulness (PU)</b> and <b>Perceived Ease of Use (PEOU)</b>.</p>
+
+<p>In the context of ExitFlow, Perceived Usefulness is operationalized through the rapid digital elimination of physical office queuing and automated clearance certificate synthesis. Perceived Ease of Use is realized through an intuitive 4-tab interface, single-click departmental approvals, and instant public token verification.</p>
+
+<h3>2.2.3 Technical Framework: Client-Side State Synchrony & Event-Driven Ledger</h3>
+<p>From a software engineering perspective, the technical framework of ExitFlow is underpinned by an asynchronous, client-side event bus architecture utilizing the HTML5 <code>BroadcastChannel</code> protocol. Traditional web applications rely heavily on centralized server polling or stateful WebSocket backends to synchronize state between separate user sessions. In resource-constrained institutional deployment scenarios, server polling introduces unnecessary network overhead and latency. ExitFlow implements an autonomous, event-driven ledger architecture operating directly across active browser contexts. When a departmental officer toggles a clearance status, the state update is committed to a structured local store (Schema v4) and published across the dedicated broadcast bus (<code>bcuc_exitflow_sync</code>), updating student dashboards in other open tabs in sub-15 milliseconds without requiring manual browser refreshes.</p>
+
+<h2>2.3 Review of Existing Systems / Related Works</h2>
+<h3>2.3.1 Web-Based Tertiary Clearance Systems</h3>
+<p>The transition from manual paper-based clearance to automated digital workflows has been widely investigated across African higher education institutions. Izah (2018) examined the architecture of web services for academic clearance automation, highlighting that conventional clearance requires students to physically navigate dispersed administrative offices. This distribution creates bottlenecks, encourages administrative absenteeism, and exposes records to forgery. Izah established that a centralized web service model coordinating student requests with departmental approvals drastically reduces administrative overhead and guarantees transaction integrity. However, the system focused on transaction routing without real-time client-side state synchronization across open browser sessions.</p>
+
+<p>Eweoya et al. (2025) expanded on this work by evaluating a web-based clearance system designed to streamline departmental sign-offs and provide real-time tracking for graduating students. Their empirical findings showed an 80% reduction in processing time and an elimination of clearance record misplacement. Eweoya et al. demonstrated that giving students real-time visibility into their clearance milestones resolves the anxiety and travel expenses associated with unannounced officer absences.</p>
+
+<h3>2.3.2 Electronic Portfolios and Competency Verification</h3>
+<p>In parallel with administrative automation, computing pedagogy has increasingly shifted toward electronic portfolios (e-portfolios) as objective instruments for assessing graduate competence. Hamilton et al. (2023) conducted a comprehensive review investigating how structured e-portfolios support competency demonstration and graduate employability. The authors established that an e-portfolio functions simultaneously as a process—where learners synthesize and reflect upon technical concepts—and a product, where tangible software artifacts are compiled for external review. Hamilton et al. stressed that effective e-portfolios must move beyond raw lists of unverified skills; they must link stated proficiencies directly to concrete projects, code repositories, and applied architectural designs.</p>
+
+<p>Mitchell et al. (2021) examined e-portfolios within technology and engineering curricula, evaluating employer perceptions of candidate-curated web portfolios versus traditional paper resumes. Their findings revealed that technical recruiters place significantly higher confidence in candidates who provide verifiable code repositories and architectural design artifacts. Similarly, Todeschini and Sollberger (2023) explored progressive portfolio development in higher education, highlighting how continuous artifact curation over an academic program provides richer evidence of learning than resumes assembled hurriedly at graduation.</p>
+
+<h3>2.3.3 Alumni Management Systems and Data Continuity</h3>
+<p>Post-graduation institutional affinity and records continuity represent another significant administrative challenge in the literature. Rista et al. (2023) designed and implemented a centralized alumni management system for Aleksander Moisiu University, focusing on long-term record maintenance, profile updates, and institutional communication. Their study demonstrated that university-alumni relationships often deteriorate rapidly after graduation due to static, siloed database systems that fail to offer ongoing value to alumni.</p>
+
+<h3>2.3.4 Comparative Analysis of Related Systems</h3>
+<p><b>Table 2.2: Comparative Feature Matrix of Related Systems vs. ExitFlow</b></p>
+<table>
+  <tr>
+    <th style="width: 28%;">Architectural Feature</th>
+    <th style="width: 22%;">Conventional Paper Slips</th>
+    <th style="width: 25%;">Generic SIS Modules</th>
+    <th style="width: 25%;">ExitFlow System</th>
+  </tr>
+  <tr>
+    <td><b>Multi-Departmental Digital Approvals</b></td>
+    <td>Manual physical signatures</td>
+    <td>Basic database flags</td>
+    <td>Asynchronous ledger with immutable audit trails</td>
+  </tr>
+  <tr>
+    <td><b>Real-Time Cross-Tab State Synchrony</b></td>
+    <td>None</td>
+    <td>Requires manual refresh</td>
+    <td>Sub-15ms via HTML5 BroadcastChannel API</td>
+  </tr>
+  <tr>
+    <td><b>Tamper-Evident Verification Token</b></td>
+    <td>Prone to stamp forgery</td>
+    <td>Internal admin view only</td>
+    <td>Deterministic cryptographic token (BCUC-CLR-...) with QR verify</td>
+  </tr>
+  <tr>
+    <td><b>Public Credential Verifier (/verify)</b></td>
+    <td>Manual registry letters</td>
+    <td>Restricted behind firewall</td>
+    <td>Zero-knowledge external authenticator route</td>
+  </tr>
+  <tr>
+    <td><b>Technical Capstone Portfolio Hosting</b></td>
+    <td>Not supported</td>
+    <td>Academic transcripts only</td>
+    <td>Institutional 4-Tier graduate capstone portfolio showcase</td>
+  </tr>
+  <tr>
+    <td><b>Mathematical Career-Skill Matching</b></td>
+    <td>None</td>
+    <td>None</td>
+    <td>Discrete Jaccard set-theoretic matching: S = (|C ∩ R| / |R|) × 100%</td>
+  </tr>
+  <tr>
+    <td><b>Storage Fault Resilience</b></td>
+    <td>Lost paper requires restart</td>
+    <td>Throws unhandled errors</td>
+    <td>Self-healing fallback schema sanitization</td>
+  </tr>
+</table>
+
+<h2>2.4 Identified Gap / Rationale for New System</h2>
+<p>A critical synthesis of the literature reveals a significant tripartite research and operational gap in higher education computing systems: (1) Architectural Workflow Siloing: Prior studies treat clearance automation (Izah, 2018; Eweoya et al., 2025) and digital portfolios (Hamilton et al., 2023; Mitchell et al., 2021) as completely separate domains. No system bridges liability clearance into professional competency attestation within a unified student transition portal; (2) The Informational & Communication Void: Alumni talent coordination in institutions like BlueCrest relies on informal, unindexed WhatsApp groups. These feeds cannot be queried by multi-criteria filters, lack historical record tracking, and expose vacancy distribution to severe operational friction; and (3) Absence of Deterministic Skill-Matching Models: Existing platforms rely on manual, subjective CV inspections or opaque algorithms. There is a total absence of a transparent, discrete set-theoretic matching engine that computes mathematical candidate-job overlap while preserving institutional oversight for alumni coordinators.</p>
+
+<h2>2.5 Conceptual Framework / Proposed Solution Model</h2>
+<p>The conceptual framework of this study models the transformation of administrative inputs through three decoupled computational engines (Clearance Ledger Engine, 4-Tier Capstone Portfolio Manager, and Discrete Set-Theoretic Matching Engine), producing tangible operational outputs evaluated under the DeLone and McLean (2003) framework.</p>
+
+<p><b>Mathematical Formulation of the Matching Engine:</b> The career alignment engine models candidate competence and job requirements as finite sets within the universal set of computing technologies U. Let C represent the verified skill set of a graduating candidate, and R represent the set of mandatory skills specified in an employment vacancy. The candidate-to-job compatibility index S is calculated using the Jaccard-style set-theoretic overlap coefficient:</p>
+
+<div class="math-formula">
+  S = (|C ∩ R| / |R|) × 100%
+</div>
+
+<p>Where |C ∩ R| is the cardinality of the intersection between candidate skills and required skills, and |R| is the total number of required skills specified for the role. To support graduate upskilling, the system identifies the skill gap G by calculating the relative complement of C with respect to R: <b>G = R \ C</b>.</p>
+
+<h2>2.6 Summary of Literature Review</h2>
+<p>This chapter examined the scholarly and empirical foundation supporting the development of the ExitFlow platform. The theoretical framework combined the DeLone and McLean (2003) Information Systems Success Model and Davis's (1989) Technology Acceptance Model (TAM) to establish comprehensive evaluative dimensions encompassing system quality, information accuracy, perceived usefulness, and institutional net benefits. The technical framework specified a reactive, client-side event bus using the HTML5 BroadcastChannel protocol. The empirical review synthesized existing literature across web-based clearance ledgers, electronic portfolios, and alumni information management systems, establishing the need for an integrated platform. Finally, the conceptual framework defined the mathematical formulation of the matching engine and mapped institutional inputs to verifiable administrative outputs. Building upon these foundations, Chapter Three establishes the software engineering methodology, architectural diagrams, data collection instruments, and development tools employed to implement and validate the ExitFlow system.</p>
+
+<!-- ==================== REFERENCES ==================== -->
+<div class="page-break"></div>
+<h1>REFERENCES</h1>
+
+<p>Davis, F. D. (1989). Perceived usefulness, perceived ease of use, and user acceptance of information technology. <i>MIS Quarterly</i>, 13(3), 319–340. https://doi.org/10.2307/249008</p>
+<p>DeLone, W. H., & McLean, E. R. (1992). Information systems success: The quest for the dependent variable. <i>Information Systems Research</i>, 3(1), 60–95. https://doi.org/10.1287/isre.3.1.60</p>
+<p>DeLone, W. H., & McLean, E. R. (2003). The DeLone and McLean model of information systems success: A ten-year update. <i>Journal of Management Information Systems</i>, 19(4), 9–30. https://doi.org/10.1080/07421222.2003.11045748</p>
+<p>Eweoya, I. O., Agbeyangi, A. O., & Lukose, J. M. (2025). Streamlining student clearance in higher education: A web-based solution. <i>Information Impact: Journal of Information and Knowledge Management</i>, 16(1), 47–62. https://doi.org/10.4314/iijikm.v16i1.5</p>
+<p>Hamilton, A., Downer, T., Flanagan, B., & Chilman, L. (2023). The use of ePortfolio in health profession education to demonstrate competency and enhance employability: A scoping review. <i>Journal of Teaching and Learning for Graduate Employability</i>, 14(1), 169–181. https://doi.org/10.21153/jtlge2023vol14no1art1704</p>
+<p>Izah, S. C. (2018). Web service framework for automating academic clearance processing system. <i>International Journal of Computer Applications</i>, 181(10), 1–5. https://doi.org/10.5120/ijca2018913451</p>
+<p>McGill, T., Hobbs, V., & Klobas, J. (2003). User-developed applications and information systems success: A test of DeLone and McLean’s model. <i>Information Resources Management Journal</i>, 16(1), 24–45. https://doi.org/10.4018/irmj.2003010103</p>
+<p>Mitchell, L., Campbell, C., Somerville, M., Cardell, E., & Williams, L. (2021). Enhancing graduate employability through targeting ePortfolios to employer expectations: A systematic scoping review. <i>Journal of Teaching and Learning for Graduate Employability</i>, 12(2), 82–98. https://doi.org/10.21153/jtlge2021vol12no2art1003</p>
+<p>Next.js. (2024). <i>Next.js documentation: App router architecture and server-side rendering</i>. Vercel. Retrieved October 14, 2024, from https://nextjs.org/docs</p>
+<p>Rista, A., Toti, L., & Xhaferra, E. (2023). Design and implementation of an alumni management system. In <i>2023 4th International Conference on Communications, Information, Electronic and Energy Systems (CIEES)</i> (pp. 1–4). IEEE. https://doi.org/10.1109/CIEES58940.2023.10378784</p>
+<p>Supabase. (2024). <i>Supabase documentation: Open-source Firebase alternative and PostgreSQL database</i>. Supabase Inc. Retrieved October 14, 2024, from https://supabase.com/docs</p>
+<p>Tailwind Labs. (2024). <i>Tailwind CSS documentation: Utility-first CSS framework for rapid UI development</i>. Tailwind Labs Inc. Retrieved October 14, 2024, from https://tailwindcss.com/docs</p>
+<p>Todeschini, B. S., & Sollberger, E. (2023). From learning pathways to career: Building e-portfolios in higher education to demonstrate skills acquisition for career readiness. In <i>EDULEARN23 Proceedings</i> (pp. 3317–3326). IATED. https://doi.org/10.21125/edulearn.2023.0915</p>
+
+</body>
+</html>

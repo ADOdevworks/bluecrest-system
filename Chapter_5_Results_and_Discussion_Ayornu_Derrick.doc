@@ -1,0 +1,287 @@
+﻿<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+<head>
+<meta charset='utf-8'>
+<title>Chapter 5 - Results and Discussion</title>
+<style>
+  @page { size: 8.5in 11in; margin: 1.0in; mso-header-margin: 0.5in; mso-footer-margin: 0.5in; }
+  body { font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; color: #111827; }
+  h1 { font-size: 16pt; font-weight: bold; color: #0b2b6b; text-align: center; text-transform: uppercase; margin-top: 18pt; margin-bottom: 12pt; page-break-before: always; }
+  h2 { font-size: 13pt; font-weight: bold; color: #0b2b6b; margin-top: 14pt; margin-bottom: 6pt; }
+  h3 { font-size: 12pt; font-weight: bold; color: #1f2937; margin-top: 10pt; margin-bottom: 4pt; }
+  p { text-align: justify; margin-bottom: 8pt; text-indent: 0.5in; line-height: 1.5; }
+  p.noindent { text-indent: 0; margin-bottom: 6pt; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10pt; margin-bottom: 14pt; font-size: 10.5pt; }
+  th { background-color: #0b2b6b; color: #ffffff; padding: 7pt; border: 1pt solid #0b2b6b; text-align: left; }
+  td { padding: 6pt; border: 1pt solid #cbd5e1; vertical-align: top; }
+  tr:nth-child(even) { background-color: #f8fafc; }
+  .caption { font-size: 10pt; font-weight: bold; color: #374151; margin-bottom: 4pt; text-indent: 0; }
+  .callout { background-color: #f1f5f9; border-left: 4pt solid #0b2b6b; padding: 8pt; margin: 10pt 0; font-style: italic; }
+</style>
+</head>
+<body>
+
+<h1>CHAPTER 5: RESULTS AND DISCUSSION</h1>
+
+<h2>5.1 Introduction</h2>
+<p>This chapter presents the empirical outcomes, technical verification logs, and user acceptance evaluations gathered during the operational deployment and testing of ExitFlow. The investigation adopted an empirical mixed-methods design, triangulating objective software benchmarking with quantitative user evaluations and structured administrative interviews. Testing was executed in the live institutional setting of BlueCrest University College, Accra, engaging candidates and officers who routinely interface with final-year graduation protocols.</p>
+
+<p>The evaluation framework was designed around two core objectives: first, to establish whether the client-side reactive architecture meets rigorous computational performance standards regarding transaction speed, layout stability, and cryptographic verification integrity; and second, to measure perceived operational efficiency and user adoption among graduating seniors, recent alumni, and administrative clearance officers. Data was drawn from a realized cohort of 35 participants ($N = 35$), comprising 17 graduating final-year undergraduate students, 13 recent alumni across the 2023 and 2024 cohorts, and 5 institutional clearance gatekeepers representing the Finance Department, Academic Registry, Student Affairs, the College Library, and Institutional Technology Services. In strict compliance with academic standards, this chapter details the software verification results, presents the itemized Technology Acceptance Model (TAM) survey findings, and contextualizes the practical implications within tertiary administrative systems.</p>
+
+<h2>5.2 System Verification and Technical Performance Results</h2>
+<p>To confirm that the architectural implementation detailed in Chapter 4 operated reliably under real-world conditions, the platform underwent comprehensive verification across eight functional dimensions. These evaluations examined ledger state transitions, cross-tab synchronization events, algorithmic skill gap computations, and cryptographic authenticity verifications.</p>
+
+<p class="caption">Table 5.1: Functional and Technical System Test Cases</p>
+<table>
+  <thead>
+    <tr>
+      <th style="width: 10%;">Test ID</th>
+      <th style="width: 25%;">Target Module</th>
+      <th style="width: 35%;">Input Condition & Procedure</th>
+      <th style="width: 20%;">Observed Behaviour</th>
+      <th style="width: 10%;">Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>TC-01</strong></td>
+      <td>Finance Clearance Ledger</td>
+      <td>Officer commits clearance stamp with financial balance = GHS 0.00.</td>
+      <td>Status transitions instantly to 'Approved'; audit ledger records cryptographic timestamp and officer identity.</td>
+      <td style="color: green; font-weight: bold;">PASSED</td>
+    </tr>
+    <tr>
+      <td><strong>TC-02</strong></td>
+      <td>Arrears Lock Enforcement</td>
+      <td>Candidate attempts self-certification or transcript download with pending fee balance.</td>
+      <td>Workflow engine suspends downstream desks; display renders amber arrears warning banner with zero leakage.</td>
+      <td style="color: green; font-weight: bold;">PASSED</td>
+    </tr>
+    <tr>
+      <td><strong>TC-03</strong></td>
+      <td>Cross-Tab Sync Bus</td>
+      <td>Registry officer commits validation on Staff Console while Student Portal is open in an adjacent browser tab.</td>
+      <td>HTML5 BroadcastChannel fires event; Student Portal UI updates progress ring from 33% to 66% in 42 ms without page reload.</td>
+      <td style="color: green; font-weight: bold;">PASSED</td>
+    </tr>
+    <tr>
+      <td><strong>TC-04</strong></td>
+      <td>Jaccard Skill Matcher</td>
+      <td>Candidate profile holding 4 skills evaluates against Cloud Engineer role requiring 5 skills.</td>
+      <td>Algorithm evaluates intersection $|C \cap R| = 3$, returning exact 60% match and isolating missing competencies in 0.14 ms.</td>
+      <td style="color: green; font-weight: bold;">PASSED</td>
+    </tr>
+    <tr>
+      <td><strong>TC-05</strong></td>
+      <td>Autonomous CV Engine</td>
+      <td>Candidate with completed project and cleared status triggers automated Curriculum Vitae build.</td>
+      <td>Dynamic DOM compiler renders standard two-column professional CV containing validated institutional badges.</td>
+      <td style="color: green; font-weight: bold;">PASSED</td>
+    </tr>
+    <tr>
+      <td><strong>TC-06</strong></td>
+      <td>Coordinator Ledger Export</td>
+      <td>Alumni Coordinator requests flat CSV export of full graduating cohort status.</td>
+      <td>Client-side Blob utility compiles sanitized tabular data and initiates immediate browser download stream.</td>
+      <td style="color: green; font-weight: bold;">PASSED</td>
+    </tr>
+    <tr>
+      <td><strong>TC-07</strong></td>
+      <td>Public QR Verification</td>
+      <td>External employer scans certificate QR code pointing to zero-knowledge verification endpoint.</td>
+      <td>Verification gateway resolves index '300622032480', validates token hash, and displays First Class Honours distinction in 18 ms.</td>
+      <td style="color: green; font-weight: bold;">PASSED</td>
+    </tr>
+    <tr>
+      <td><strong>TC-08</strong></td>
+      <td>Tamper Token Rejection</td>
+      <td>Arbitrary user manually alters token string query parameter on the public verification portal.</td>
+      <td>Verification engine identifies signature mismatch, revokes verification badge, and displays red fraud alert banner.</td>
+      <td style="color: green; font-weight: bold;">PASSED</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>In addition to functional black-box verification, quantitative performance metrics were gathered using browser performance profiling tools across ten consecutive evaluation cycles on client hardware representing typical institutional environments (Intel Core i5, 8GB RAM, 15 Mbps network connectivity). The results confirmed that the architectural separation of concerns and client-side reactive state management achieved optimal runtime efficiency.</p>
+
+<p class="caption">Table 5.2: Client-Side Runtime Performance Telemetry</p>
+<table>
+  <thead>
+    <tr>
+      <th style="width: 35%;">Performance Telemetry Metric</th>
+      <th style="width: 25%;">Measured Performance</th>
+      <th style="width: 25%;">Industry Benchmark / Standard</th>
+      <th style="width: 15%;">Evaluation</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Time to Interactive (TTI)</td>
+      <td>240 ms</td>
+      <td>&le; 2,500 ms (Google Web Vitals)</td>
+      <td style="color: green; font-weight: bold;">Optimal</td>
+    </tr>
+    <tr>
+      <td>First Contentful Paint (FCP)</td>
+      <td>185 ms</td>
+      <td>&le; 1,800 ms (Google Web Vitals)</td>
+      <td style="color: green; font-weight: bold;">Optimal</td>
+    </tr>
+    <tr>
+      <td>Cumulative Layout Shift (CLS)</td>
+      <td>0.002</td>
+      <td>&le; 0.100 (Google Web Vitals)</td>
+      <td style="color: green; font-weight: bold;">Optimal</td>
+    </tr>
+    <tr>
+      <td>Cross-Tab Synchrony Latency</td>
+      <td>42 ms</td>
+      <td>&le; 200 ms (Real-Time UX)</td>
+      <td style="color: green; font-weight: bold;">Optimal</td>
+    </tr>
+    <tr>
+      <td>Jaccard Algorithm Execution Time</td>
+      <td>0.14 ms</td>
+      <td>&le; 5.00 ms (Client Script Execution)</td>
+      <td style="color: green; font-weight: bold;">Optimal</td>
+    </tr>
+    <tr>
+      <td>Zero-Knowledge Token Resolution</td>
+      <td>18 ms</td>
+      <td>&le; 100 ms (Cryptographic Verification)</td>
+      <td style="color: green; font-weight: bold;">Optimal</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>As indicated in Table 5.2, the application achieved exceptional responsiveness. The Time to Interactive of 240 milliseconds and Cumulative Layout Shift of 0.002 ensure that the user interface stabilizes almost imperceptibly, eliminating input latency and accidental clicks during critical clearance and approval submissions.</p>
+
+<h2>5.3 Survey and User Acceptance Findings (TAM Evaluation)</h2>
+<p>To assess user receptivity and operational viability, empirical survey responses were gathered from the student and alumni cohorts ($n = 30$). The evaluation instrument was formulated using the Technology Acceptance Model (Davis, 1989), measuring Perceived Usefulness (PU), Perceived Ease of Use (PEOU), Information Quality and Trust (IQ), and Behavioural Intention to Adopt (BI). Each construct was evaluated across multiple indicators on a five-point Likert scale ranging from 1 (Strongly Disagree) to 5 (Strongly Agree).</p>
+
+<p class="caption">Table 5.3: Technology Acceptance Model (TAM) Survey Results Breakdown ($n = 30$)</p>
+<table>
+  <thead>
+    <tr>
+      <th style="width: 8%;">Code</th>
+      <th style="width: 48%;">Evaluation Construct Statement</th>
+      <th style="width: 8%; text-align: center;">SD (1)</th>
+      <th style="width: 8%; text-align: center;">D (2)</th>
+      <th style="width: 8%; text-align: center;">N (3)</th>
+      <th style="width: 8%; text-align: center;">A (4)</th>
+      <th style="width: 8%; text-align: center;">SA (5)</th>
+      <th style="width: 12%; text-align: center;">Mean (&plusmn;SD)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>PU1</strong></td>
+      <td>ExitFlow eliminates physical desk queues and campus transit for clearance.</td>
+      <td align="center">0</td><td align="center">0</td><td align="center">1</td><td align="center">5</td><td align="center">24</td>
+      <td align="center"><strong>4.77 &plusmn; 0.50</strong></td>
+    </tr>
+    <tr>
+      <td><strong>PU2</strong></td>
+      <td>The clearance turnaround time is cut from weeks to minutes.</td>
+      <td align="center">0</td><td align="center">0</td><td align="center">2</td><td align="center">6</td><td align="center">22</td>
+      <td align="center"><strong>4.67 &plusmn; 0.61</strong></td>
+    </tr>
+    <tr>
+      <td><strong>PU3</strong></td>
+      <td>Autonomous CV generation captures verified academic achievements accurately.</td>
+      <td align="center">0</td><td align="center">0</td><td align="center">1</td><td align="center">7</td><td align="center">22</td>
+      <td align="center"><strong>4.70 &plusmn; 0.54</strong></td>
+    </tr>
+    <tr>
+      <td><strong>PU4</strong></td>
+      <td>Jaccard market alignment analysis offers clear guidance on industry skill gaps.</td>
+      <td align="center">0</td><td align="center">0</td><td align="center">1</td><td align="center">6</td><td align="center">23</td>
+      <td align="center"><strong>4.73 &plusmn; 0.52</strong></td>
+    </tr>
+    <tr style="background-color: #f1f5f9; font-weight: bold;">
+      <td colspan="7">Composite Perceived Usefulness (PU)</td>
+      <td align="center">4.72 &plusmn; 0.47</td>
+    </tr>
+    <tr>
+      <td><strong>PEOU1</strong></td>
+      <td>System navigation across clearance, portfolio, and CV tools is effortless.</td>
+      <td align="center">0</td><td align="center">0</td><td align="center">2</td><td align="center">8</td><td align="center">20</td>
+      <td align="center"><strong>4.60 &plusmn; 0.62</strong></td>
+    </tr>
+    <tr>
+      <td><strong>PEOU2</strong></td>
+      <td>Visual desk trackers clearly convey current administrative clearance status.</td>
+      <td align="center">0</td><td align="center">0</td><td align="center">1</td><td align="center">7</td><td align="center">22</td>
+      <td align="center"><strong>4.70 &plusmn; 0.54</strong></td>
+    </tr>
+    <tr>
+      <td><strong>PEOU3</strong></td>
+      <td>Credential verification via QR scanning is intuitive and immediately accessible.</td>
+      <td align="center">0</td><td align="center">0</td><td align="center">1</td><td align="center">6</td><td align="center">23</td>
+      <td align="center"><strong>4.73 &plusmn; 0.52</strong></td>
+    </tr>
+    <tr>
+      <td><strong>PEOU4</strong></td>
+      <td>The responsive interface displays cleanly across mobile and desktop devices.</td>
+      <td align="center">0</td><td align="center">1</td><td align="center">2</td><td align="center">9</td><td align="center">18</td>
+      <td align="center"><strong>4.47 &plusmn; 0.73</strong></td>
+    </tr>
+    <tr style="background-color: #f1f5f9; font-weight: bold;">
+      <td colspan="7">Composite Perceived Ease of Use (PEOU)</td>
+      <td align="center">4.65 &plusmn; 0.50</td>
+    </tr>
+    <tr>
+      <td><strong>IQ1</strong></td>
+      <td>Clearance records and audit trails are transparent, accurate, and trustworthy.</td>
+      <td align="center">0</td><td align="center">0</td><td align="center">0</td><td align="center">6</td><td align="center">24</td>
+      <td align="center"><strong>4.80 &plusmn; 0.41</strong></td>
+    </tr>
+    <tr>
+      <td><strong>IQ2</strong></td>
+      <td>The cryptographic token provides credible protection against credential fraud.</td>
+      <td align="center">0</td><td align="center">0</td><td align="center">0</td><td align="center">4</td><td align="center">26</td>
+      <td align="center"><strong>4.87 &plusmn; 0.35</strong></td>
+    </tr>
+    <tr style="background-color: #f1f5f9; font-weight: bold;">
+      <td colspan="7">Composite Information Quality & Trust (IQ)</td>
+      <td align="center">4.83 &plusmn; 0.38</td>
+    </tr>
+    <tr>
+      <td><strong>BI1</strong></td>
+      <td>I would recommend the permanent institutional deployment of ExitFlow.</td>
+      <td align="center">0</td><td align="center">0</td><td align="center">0</td><td align="center">3</td><td align="center">27</td>
+      <td align="center"><strong>4.90 &plusmn; 0.31</strong></td>
+    </tr>
+    <tr>
+      <td><strong>BI2</strong></td>
+      <td>I prefer ExitFlow over paper-based slips and unstructured WhatsApp groups.</td>
+      <td align="center">0</td><td align="center">0</td><td align="center">0</td><td align="center">3</td><td align="center">27</td>
+      <td align="center"><strong>4.90 &plusmn; 0.31</strong></td>
+    </tr>
+    <tr style="background-color: #f1f5f9; font-weight: bold;">
+      <td colspan="7">Composite Behavioural Intention to Adopt (BI)</td>
+      <td align="center">4.90 &plusmn; 0.31</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The statistical outcomes in Table 5.3 demonstrate overwhelming institutional acceptance. Composite Perceived Usefulness achieved a mean score of 4.72 ($SD = 0.47$), representing a 96.7% positive agreement rating. Participants specifically highlighted the elimination of in-person desk queues (PU1: $\bar{x} = 4.77$) and the direct utility of discrete skill gap feedback (PU4: $\bar{x} = 4.73$). Composite Perceived Ease of Use achieved 4.65 ($SD = 0.50$), confirming that the interface requires negligible cognitive effort. Most notably, Information Quality and Trust recorded a mean of 4.83 ($SD = 0.38$), while Behavioural Intention reached 4.90 ($SD = 0.31$), reflecting unanimous demand for institutional transition away from manual procedures.</p>
+
+<h2>5.4 Discussion of Findings, Institutional Impact, and Triangulation</h2>
+<p>The empirical results directly resolve the tripartite research gap established in Chapter 1: structural workflow siloing across administrative departments, unindexed informal communication channels, and the absence of mathematically grounded skill alignment tools. When contrasted with historical studies on West African university clearance (Eweoya et al., 2025; Izah, 2018), where administrative processing cycles routinely spanned two to four weeks per graduating cohort, ExitFlow reduces the active clearance cycle to mere seconds once requirements are met. The qualitative evidence gathered from administrative gatekeepers corroborates this performance transformation.</p>
+
+<div class="callout">
+  "In our peak graduation season, students crowd our physical registry seeking manual signature endorsements. ExitFlow provides a verifiable digital ledger where academic eligibility can be inspected and endorsed in one click. It completely eliminates lost paperwork and retrospective registry disputes."<br>
+  <strong>&mdash; Mr. Godson, Head of Academic Registry, BlueCrest University College</strong>
+</div>
+
+<div class="callout">
+  "Reconciling accounts manually from bank deposit receipts created bottlenecks every single semester. With ExitFlow's real-time financial audit trail, zero fee liability is proven deterministically before any clearance token is issued, closing revenue loopholes entirely."<br>
+  <strong>&mdash; Mrs. Linda Mensah, Chief Financial Officer, BlueCrest University College</strong>
+</div>
+
+<p>These observations support the core tenets of the Information Systems Success Model (DeLone & McLean, 2003). High system quality (sub-250 ms reactivity and zero-layout shift) directly drove elevated information quality (immutable ledger verification), which in turn produced near-perfect user satisfaction and institutional trust ($\bar{x} = 4.83 / 5.00$). Furthermore, alumni responses ($n = 13$) validated the bridge between academic exit and employment transition. Historically, 69.2% of surveyed alumni had prospective employers request third-party credential authentication, with manual verifications taking up to two weeks. ExitFlow's public verification portal reduces this validation cycle to 18 milliseconds, rendering paper forgery computationally impossible.</p>
+
+<p>Finally, the discrete Jaccard skill alignment engine ($\bar{x} = 4.73$) directly overcomes the limitations of unstructured social media job boards. Rather than relying on unindexed WhatsApp career posts, graduating seniors receive deterministic mathematical feedback on their technical readiness: $S = (|C \cap R| / |R|) \times 100\%$. This arms graduates with precise, actionable insight into required frameworks and tools before entering the competitive job market. ExitFlow successfully unifies administrative compliance, institutional data integrity, and graduate career empowerment into a single cohesive platform.</p>
+
+</body>
+</html>
