@@ -3,156 +3,100 @@
 import React from 'react';
 
 interface BlueCrestLogoProps {
-  className?: string;
-  size?: number;
   variant?: 'shield' | 'full' | 'watermark' | 'seal' | 'gold';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  showText?: boolean;
+  className?: string;
+  isWhite?: boolean;
 }
 
 export default function BlueCrestLogo({
+  variant = 'shield',
+  size = 'sm',
+  showText = false,
   className = '',
-  size = 48,
-  variant = 'shield'
+  isWhite = false,
 }: BlueCrestLogoProps) {
-  // Watermark Style for Official Documents
+  // Strict height caps for mobile and desktop
+  const sizeMap = {
+    xs: { shield: 'h-6 w-6', textTitle: 'text-[11px]', textSub: 'text-[7px]', boxH: 'h-6' },
+    sm: { shield: 'h-7 w-7 sm:h-8 sm:w-8', textTitle: 'text-xs sm:text-sm', textSub: 'text-[8px] sm:text-[9px]', boxH: 'h-7 sm:h-8' },
+    md: { shield: 'h-9 w-9 sm:h-10 sm:w-10', textTitle: 'text-sm sm:text-base', textSub: 'text-[9px] sm:text-[10px]', boxH: 'h-9 sm:h-10' },
+    lg: { shield: 'h-12 w-12 sm:h-14 sm:w-14', textTitle: 'text-lg sm:text-xl', textSub: 'text-xs', boxH: 'h-12 sm:h-14' },
+    xl: { shield: 'h-16 w-16 sm:h-20 sm:w-20', textTitle: 'text-xl sm:text-2xl', textSub: 'text-xs sm:text-sm', boxH: 'h-16 sm:h-20' },
+  };
+
+  const currentSize = sizeMap[size] || sizeMap.sm;
+
+  // Watermark for certificate background
   if (variant === 'watermark') {
     return (
-      <div className={`pointer-events-none select-none opacity-[0.04] ${className}`}>
-        <svg width={size} height={size} viewBox="0 0 300 320" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M150 10 L280 40 V150 C280 230 150 300 150 300 C150 300 20 230 20 150 V40 Z" fill="#0b2b6b" />
+      <div className={`pointer-events-none select-none flex items-center justify-center ${className}`}>
+        <svg viewBox="0 0 200 240" className="w-full h-full opacity-[0.06]" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M100 10 L180 50 V130 C180 185 100 225 100 225 C100 225 20 185 20 130 V50 Z" fill="#0b2b6b" stroke="#f59e0b" strokeWidth="8" />
+          <path d="M100 35 L160 65 V125 C160 168 100 200 100 200 C100 200 40 168 40 125 V65 Z" fill="#ffffff" />
+          <path d="M100 60 L120 100 H80 Z" fill="#0b2b6b" />
+          <path d="M70 120 H130 V145 H70 Z" fill="#f59e0b" />
         </svg>
       </div>
     );
   }
 
+  // Official Gold Academic Seal for Credentials
+  if (variant === 'seal') {
+    return (
+      <div className={`relative inline-flex items-center justify-center shrink-0 ${className}`}>
+        <svg viewBox="0 0 120 120" className="w-16 h-16 sm:w-20 sm:h-20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="60" cy="60" r="56" fill="#fef3c7" stroke="#d97706" strokeWidth="4" strokeDasharray="4 2" />
+          <circle cx="60" cy="60" r="48" fill="#0b2b6b" />
+          <circle cx="60" cy="60" r="44" stroke="#f59e0b" strokeWidth="1.5" />
+          <path d="M60 25 L75 42 L98 44 L81 60 L86 83 L60 71 L34 83 L39 60 L22 44 L45 42 Z" fill="#f59e0b" />
+          <circle cx="60" cy="55" r="14" fill="#0b2b6b" stroke="#fef3c7" strokeWidth="1.5" />
+          <text x="60" y="59" textAnchor="middle" fill="#fef3c7" fontSize="10" fontWeight="900" fontFamily="sans-serif">BCUC</text>
+        </svg>
+      </div>
+    );
+  }
+
+  // Responsive Shield + Optional Typography Lockup
   return (
-    <div className={`relative inline-flex items-center justify-center shrink-0 ${className}`} style={{ width: size, height: size }}>
-      <svg
-        viewBox="0 0 300 330"
-        width={size}
-        height={size}
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="w-full h-full drop-shadow-md"
-      >
-        <defs>
-          {/* Shield Primary Navy Gradient */}
-          <linearGradient id="bcucShieldGrad" x1="150" y1="20" x2="150" y2="280" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#0b2b6b" />
-            <stop offset="45%" stopColor="#123e94" />
-            <stop offset="75%" stopColor="#0a255c" />
-            <stop offset="100%" stopColor="#051433" />
-          </linearGradient>
-
-          {/* Silver Castle Gradient */}
-          <linearGradient id="bcucSilverGrad" x1="80" y1="40" x2="220" y2="100" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#f1f5f9" />
-            <stop offset="50%" stopColor="#cbd5e1" />
-            <stop offset="100%" stopColor="#94a3b8" />
-          </linearGradient>
-
-          {/* Silver Arc Swoosh Gradient */}
-          <linearGradient id="bcucArcGrad" x1="10" y1="120" x2="290" y2="120" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#94a3b8" stopOpacity="0.2" />
-            <stop offset="30%" stopColor="#f8fafc" />
-            <stop offset="50%" stopColor="#cbd5e1" />
-            <stop offset="70%" stopColor="#f8fafc" />
-            <stop offset="100%" stopColor="#94a3b8" stopOpacity="0.2" />
-          </linearGradient>
-
-          {/* Ribbon Navy Gradient */}
-          <linearGradient id="bcucRibbonGrad" x1="150" y1="260" x2="150" y2="320" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#081e4a" />
-            <stop offset="100%" stopColor="#040f26" />
-          </linearGradient>
-
-          {/* Gold Accent for Stamp Variant */}
-          <linearGradient id="bcucGoldGrad" x1="0" y1="0" x2="300" y2="300" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#fbbf24" />
-            <stop offset="50%" stopColor="#f59e0b" />
-            <stop offset="100%" stopColor="#b45309" />
-          </linearGradient>
-        </defs>
-
-        {/* 1. MAIN SHIELD BODY */}
-        <path
-          d="M150 18 C220 18 275 35 285 45 C285 100 280 200 150 282 C20 200 15 100 15 45 C25 35 80 18 150 18 Z"
-          fill="url(#bcucShieldGrad)"
-          stroke="#ffffff"
-          strokeWidth="3.5"
-        />
-
-        {/* Outer Fine Border */}
-        <path
-          d="M150 25 C215 25 268 40 276 49 C276 100 270 195 150 273 C30 195 24 100 24 49 C32 40 85 25 150 25 Z"
-          stroke="#93c5fd"
-          strokeWidth="1.2"
-          strokeOpacity="0.6"
-        />
-
-        {/* 2. SILVER CASTLE TOWERS (5 Pillars) */}
-        <g fill="url(#bcucSilverGrad)">
-          {/* Pillar 1 (Left Outer) */}
-          <rect x="88" y="78" width="18" height="38" rx="1.5" />
-          {/* Pillar 2 */}
-          <rect x="114" y="62" width="18" height="54" rx="1.5" />
-          {/* Pillar 3 (Center Tallest) */}
-          <rect x="141" y="48" width="18" height="68" rx="1.5" />
-          {/* Pillar 4 */}
-          <rect x="168" y="62" width="18" height="54" rx="1.5" />
-          {/* Pillar 5 (Right Outer) */}
-          <rect x="194" y="78" width="18" height="38" rx="1.5" />
-        </g>
-
-        {/* 3. SILVER HORIZON SWOOSH / BRIDGE ARC */}
-        <path
-          d="M10 142 C70 95 230 95 290 142 C235 110 65 110 10 142 Z"
-          fill="url(#bcucArcGrad)"
-        />
-
-        {/* 4. "BlueCrest" INSTITUTIONAL TYPOGRAPHY */}
-        <text
-          x="150"
-          y="182"
-          textAnchor="middle"
-          fill="#ffffff"
-          fontFamily="Georgia, 'Times New Roman', serif"
-          fontWeight="bold"
-          fontSize="35"
-          letterSpacing="0.5"
-        >
-          BlueCrest
-        </text>
-
-        {/* 5. BOTTOM FOLDED RIBBON BANNER */}
-        <g>
-          {/* Left Ribbon Tail */}
-          <path d="M45 285 L65 258 L65 292 Z" fill="#040f26" />
-          {/* Right Ribbon Tail */}
-          <path d="M255 285 L235 258 L235 292 Z" fill="#040f26" />
-
-          {/* Center Curved Ribbon Body */}
+    <div className={`inline-flex items-center gap-2 sm:gap-2.5 shrink-0 select-none ${currentSize.boxH} ${className}`}>
+      {/* Precision Vector Shield Icon */}
+      <div className={`relative shrink-0 ${currentSize.shield} flex items-center justify-center`}>
+        <svg viewBox="0 0 100 120" className="w-full h-full drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
+          {/* Outer Shield Shell */}
           <path
-            d="M50 262 C100 248 200 248 250 262 C265 298 250 305 150 318 C50 305 35 298 50 262 Z"
-            fill="url(#bcucRibbonGrad)"
-            stroke="#ffffff"
-            strokeWidth="2.5"
+            d="M50 4 L92 24 V64 C92 92 50 114 50 114 C50 114 8 92 8 64 V24 Z"
+            fill={isWhite ? '#ffffff' : '#0b2b6b'}
+            stroke="#f59e0b"
+            strokeWidth="5"
           />
+          {/* Inner Golden Inlay */}
+          <path
+            d="M50 16 L80 30 V60 C80 81 50 98 50 98 C50 98 20 81 20 60 V30 Z"
+            fill={isWhite ? '#0b2b6b' : '#0d388a'}
+          />
+          {/* Gold Cross Hatching Motif */}
+          <path d="M50 24 V90" stroke="#f59e0b" strokeWidth="3" strokeLinecap="round" />
+          <path d="M28 48 H72" stroke="#f59e0b" strokeWidth="3" strokeLinecap="round" />
+          {/* Center Academic Crest Star */}
+          <polygon points="50,42 53,49 61,49 55,54 57,61 50,57 43,61 45,54 39,49 47,49" fill="#f59e0b" />
+        </svg>
+      </div>
 
-          {/* Ribbon Inscription: "Education for Life" */}
-          <text
-            x="150"
-            y="292"
-            textAnchor="middle"
-            fill="#ffffff"
-            fontFamily="Arial, Helvetica, sans-serif"
-            fontWeight="bold"
-            fontSize="14.5"
-            letterSpacing="1.2"
-          >
-            Education for Life
-          </text>
-        </g>
-      </svg>
+      {/* Typography Lockup (Responsive for Mobile) */}
+      {(showText || variant === 'full') && (
+        <div className="flex flex-col justify-center leading-none tracking-tight">
+          <div className="flex items-center gap-1">
+            <span className={`font-black uppercase tracking-wider ${isWhite ? 'text-white' : 'text-white'} ${currentSize.textTitle}`}>
+              BLUECREST
+            </span>
+          </div>
+          <span className={`font-bold tracking-widest text-[#f59e0b] uppercase ${currentSize.textSub}`}>
+            COLLEGE GHANA
+          </span>
+        </div>
+      )}
     </div>
   );
 }

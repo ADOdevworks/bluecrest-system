@@ -60,9 +60,8 @@ function StaffConsoleContent() {
 
   const handleApprove = () => {
     setCandidateStatus((prev) => ({ ...prev, [activeDeskKey]: 'APPROVED' }));
-    setActionFeedback(`Clearance APPROVED by ${currentDesk.officerName} (${currentDesk.departmentTitle})`);
+    setActionFeedback(`Clearance APPROVED by ${currentDesk.officerName}`);
     
-    // Broadcast event across browser tabs
     if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
       try {
         const channel = new BroadcastChannel('bcuc_exitflow_sync');
@@ -87,29 +86,28 @@ function StaffConsoleContent() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-16">
-      {/* Top Navbar */}
+      {/* Mobile-Optimized Top Navbar */}
       <header className="bg-[#0b2b6b] text-white shadow-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
+          {/* Logo Brand with strict responsive bounds */}
+          <div className="flex items-center gap-2 min-w-0 shrink">
             <BlueCrestLogo variant="shield" size="sm" showText={true} />
-            <span className="hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded bg-blue-900 text-amber-300 border border-blue-700">
-              Staff Clearance Console
+            <span className="hidden md:inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-blue-900 text-amber-300 border border-blue-700 uppercase tracking-wider">
+              Staff Console
             </span>
           </div>
 
-          <div className="flex items-center gap-3 text-xs">
-            <span className="text-slate-300 hidden md:inline">
-              Active Officer: <strong className="text-white">{currentDesk.officerName}</strong>
-            </span>
+          {/* Action Buttons */}
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 text-xs">
             <Link
               href="/dashboard/student"
-              className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-3 py-1.5 rounded transition shadow"
+              className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded text-[11px] sm:text-xs transition shadow whitespace-nowrap"
             >
               Student View &rarr;
             </Link>
             <Link
               href="/login"
-              className="bg-blue-900 hover:bg-blue-800 text-white font-medium px-3 py-1.5 rounded transition border border-blue-700"
+              className="bg-blue-900 hover:bg-blue-800 text-white font-medium px-2 sm:px-3 py-1 sm:py-1.5 rounded text-[11px] sm:text-xs transition border border-blue-700 whitespace-nowrap"
             >
               Switch Officer
             </Link>
@@ -118,25 +116,25 @@ function StaffConsoleContent() {
       </header>
 
       {/* Main Workspace */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mt-4 sm:mt-6">
         {/* Officer Switcher Bar */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-6">
-          <div className="flex items-center justify-between flex-wrap gap-4">
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4 sm:mb-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+              <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider block">
                 Logged In Authority Desk
               </span>
-              <h1 className="text-lg font-black text-[#0b2b6b]">{currentDesk.departmentTitle}</h1>
+              <h1 className="text-base sm:text-lg font-black text-[#0b2b6b] mt-0.5">{currentDesk.departmentTitle}</h1>
               <p className="text-xs text-slate-600 font-medium">
                 Officer In Charge: <span className="font-bold text-slate-900">{currentDesk.officerName}</span> ({currentDesk.officerRole})
               </p>
             </div>
 
-            {/* Quick Switch Buttons */}
-            <div className="flex items-center gap-2">
+            {/* Desk Selection Tabs */}
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
               <button
                 onClick={() => setActiveDeskKey('finance')}
-                className={`text-xs font-bold px-3 py-1.5 rounded transition border ${
+                className={`text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded transition border ${
                   activeDeskKey === 'finance'
                     ? 'bg-[#0b2b6b] text-white border-[#0b2b6b]'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -146,7 +144,7 @@ function StaffConsoleContent() {
               </button>
               <button
                 onClick={() => setActiveDeskKey('academic')}
-                className={`text-xs font-bold px-3 py-1.5 rounded transition border ${
+                className={`text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded transition border ${
                   activeDeskKey === 'academic'
                     ? 'bg-[#0b2b6b] text-white border-[#0b2b6b]'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -156,7 +154,7 @@ function StaffConsoleContent() {
               </button>
               <button
                 onClick={() => setActiveDeskKey('affairs')}
-                className={`text-xs font-bold px-3 py-1.5 rounded transition border ${
+                className={`text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded transition border ${
                   activeDeskKey === 'affairs'
                     ? 'bg-[#0b2b6b] text-white border-[#0b2b6b]'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -170,26 +168,27 @@ function StaffConsoleContent() {
 
         {/* Action Feedback Banner */}
         {actionFeedback && (
-          <div className="bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold px-4 py-3 rounded-lg mb-6 shadow-sm flex items-center justify-between">
+          <div className="bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold px-4 py-3 rounded-lg mb-4 sm:mb-6 shadow-sm flex items-center justify-between">
             <span>&bull; {actionFeedback}</span>
             <span className="text-emerald-600 text-[10px]">Real-Time Sync Emitted</span>
           </div>
         )}
 
         {/* Candidate Evaluation Card */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
           <div className="border-b border-slate-100 pb-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                 Graduation Candidate Record #001
               </span>
-              <h2 className="text-xl font-black text-[#0b2b6b] mt-1">Ayornu Derrick Otu</h2>
+              <h2 className="text-lg sm:text-xl font-black text-[#0b2b6b] mt-1">Ayornu Derrick Otu</h2>
               <p className="text-xs text-slate-600 font-medium">
-                Index: <span className="font-mono font-bold text-slate-900">300622032480</span> &bull; BSc Information Technology &bull; Standing: <span className="font-bold text-emerald-700">First Class Honours (GPA 3.88)</span>
+                Index: <span className="font-mono font-bold text-slate-900">300622032480</span> &bull; BSc Information Technology &bull; Standing:{' '}
+                <span className="font-bold text-emerald-700">First Class Honours (GPA 3.88)</span>
               </p>
             </div>
 
-            <div className="text-right">
+            <div className="sm:text-right">
               <span className="text-xs text-slate-400 block font-semibold">Desk Status:</span>
               <span
                 className={`text-xs font-bold px-2.5 py-1 rounded inline-block mt-0.5 ${
@@ -243,10 +242,10 @@ function StaffConsoleContent() {
           </div>
 
           {/* Officer Approval Controls */}
-          <div className="flex items-center gap-3 pt-4 border-t border-slate-100">
+          <div className="flex items-center gap-3 pt-4 border-t border-slate-100 flex-wrap">
             <button
               onClick={handleApprove}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded shadow transition flex items-center gap-1.5"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 sm:px-5 py-2.5 rounded shadow transition flex items-center gap-1.5"
             >
               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
@@ -255,7 +254,7 @@ function StaffConsoleContent() {
             </button>
             <button
               onClick={handleHold}
-              className="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs px-4 py-2.5 rounded transition border border-amber-300"
+              className="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs px-3 sm:px-4 py-2.5 rounded transition border border-amber-300"
             >
               Place Administrative Hold
             </button>
