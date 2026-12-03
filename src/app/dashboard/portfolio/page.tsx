@@ -1,741 +1,351 @@
-﻿"use client";
+﻿'use client';
 
-import React, { useState, useEffect } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import BlueCrestLogo from '@/components/BlueCrestLogo';
 
-// Authentic BlueCrest Official University Crest SVG (Shield, Skyline, Swoosh, Ribbon)
-function BlueCrestLogo({ className = "w-9 h-9" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 120 135" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-      <path
-        d="M60 118C60 118 108 98 108 58V22L60 8L12 22V58C12 98 60 118 60 118Z"
-        fill="#0b2b6b"
-        stroke="#f59e0b"
-        strokeWidth="2.5"
-      />
-      {/* City Skyline / IT Infrastructure Bars */}
-      <rect x="34" y="34" width="7" height="18" fill="white" fillOpacity="0.95" rx="1" />
-      <rect x="44" y="27" width="7" height="25" fill="white" fillOpacity="0.95" rx="1" />
-      <rect x="54" y="20" width="8" height="32" fill="#f59e0b" rx="1" />
-      <rect x="65" y="27" width="7" height="25" fill="white" fillOpacity="0.95" rx="1" />
-      <rect x="75" y="34" width="7" height="18" fill="white" fillOpacity="0.95" rx="1" />
-      {/* Dynamic Graduation Arc / Swoosh */}
-      <path
-        d="M16 68C16 68 58 46 104 68"
-        stroke="#f59e0b"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
-      {/* Institutional Typography */}
-      <text
-        x="60"
-        y="80"
-        fill="#ffffff"
-        fontSize="8"
-        fontWeight="800"
-        textAnchor="middle"
-        letterSpacing="0.8"
-        fontFamily="system-ui, -apple-system, sans-serif"
-      >
-        BLUECREST
-      </text>
-      <text
-        x="60"
-        y="89"
-        fill="#93c5fd"
-        fontSize="6.5"
-        fontWeight="600"
-        textAnchor="middle"
-        letterSpacing="0.5"
-        fontFamily="system-ui, -apple-system, sans-serif"
-      >
-        COLLEGE
-      </text>
-      {/* Motto Banner Ribbon */}
-      <path
-        d="M22 100L32 94H88L98 100V108L60 118L22 108V100Z"
-        fill="#f59e0b"
-        stroke="#0b2b6b"
-        strokeWidth="0.8"
-      />
-      <text
-        x="60"
-        y="105"
-        fill="#0b2b6b"
-        fontSize="4.8"
-        fontWeight="900"
-        textAnchor="middle"
-        letterSpacing="0.4"
-        fontFamily="system-ui, -apple-system, sans-serif"
-      >
-        EDUCATION FOR LIFE
-      </text>
-    </svg>
-  );
-}
-
-export type PortfolioTier = "TIER_1" | "TIER_2" | "TIER_3" | "TIER_4";
-
-export interface PortfolioArtifact {
+interface ProjectItem {
   id: string;
-  tier: PortfolioTier;
-  tierLabel: string;
   title: string;
-  description: string;
-  architectureNotes: string;
+  category: string;
+  abstract: string;
   technologies: string[];
+  liveDemoUrl: string;
   repoUrl: string;
-  liveUrl?: string;
   verifiedBySupervisor: boolean;
+  supervisorName: string;
   benchmarkMetric: string;
   updatedAt: string;
 }
 
-export default function PortfolioPage() {
-  const router = useRouter();
+export default function GraduatePortfolioPage() {
+  const [mounted, setMounted] = useState(false);
+  const [activeTab, setActiveTab] = useState<'capstone' | 'projects' | 'skills' | 'credentials'>('capstone');
+  const [copiedLink, setCopiedLink] = useState(false);
 
-  const student = {
-    fullName: "Ayornu Derrick Otu",
-    studentId: "300622032480",
-    programme: "BSc Information Technology",
-    department: "School of Technology",
-    bio: "Level 400 BSc Information Technology candidate at BlueCrest University College specializing in Full-Stack Distributed Web Systems, Secure API Design, and Enterprise Database Architecture.",
-    token: "BCUC-CLR-300622032480-2025-VALID",
-  };
-
-  // Default Verified Technical Skills
-  const defaultSkills = [
-    "React",
-    "Next.js",
-    "TypeScript",
-    "Tailwind CSS",
-    "Node.js",
-    "Express",
-    "PostgreSQL",
-    "Supabase RLS",
-    "REST APIs",
-    "Docker",
-    "Git",
-    "CI/CD",
-  ];
-
-  // Default 4-Tier Artifacts
-  const defaultArtifacts: PortfolioArtifact[] = [
-    {
-      id: "art-001",
-      tier: "TIER_1",
-      tierLabel: "Tier 1: Frontend Architecture",
-      title: "Enterprise Multi-Role Exit Clearance UI",
-      description:
-        "High-performance institutional single-page portal utilizing Next.js 14 App Router, strict Light Mode styling, and zero-dependency SVG icon integration.",
-      architectureNotes:
-        "Client-side RBAC guards, optimized SVG rendering, responsive mobile breakpoint mapping with zero external icon overhead.",
-      technologies: ["Next.js", "React", "TypeScript", "Tailwind CSS"],
-      repoUrl: "https://github.com/derrickotu/bluecrest-exitflow",
-      liveUrl: "https://exitflow.bluecrest.edu.gh",
-      verifiedBySupervisor: true,
-      benchmarkMetric: "100/100 Lighthouse Performance",
-      updatedAt: "May 2025",
-    },
-    {
-      id: "art-002",
-      tier: "TIER_2",
-      tierLabel: "Tier 2: Backend & APIs",
-      title: "Cryptographic Clearance Verification Service",
-      description:
-        "Secure microservice processing multi-desk approval tokens, tamper-evident cryptographic payload generation, and verification QR routes.",
-      architectureNotes:
-        "HMAC-SHA256 signature verification, deterministic clearance status evaluation, and Segregation-of-Duties (SoD) enforcement.",
-      technologies: ["Node.js", "TypeScript", "Express", "REST APIs", "Crypto"],
-      repoUrl: "https://github.com/derrickotu/bcuc-token-verifier",
-      liveUrl: "https://verify.bluecrest.edu.gh",
-      verifiedBySupervisor: true,
-      benchmarkMetric: "sub-12ms Signature Latency",
-      updatedAt: "May 2025",
-    },
-    {
-      id: "art-003",
-      tier: "TIER_3",
-      tierLabel: "Tier 3: Database Engineering",
-      title: "Relational Clearance Ledger with Row-Level Security",
-      description:
-        "PostgreSQL schema featuring strict Foreign Key cascades, granular Row-Level Security (RLS) policies per administrative desk, and audit triggers.",
-      architectureNotes:
-        "Normalized 3NF schema, automated audit timestamp triggers, indexed student index query vectors.",
-      technologies: ["PostgreSQL", "Supabase RLS", "SQL Triggers", "Indexing"],
-      repoUrl: "https://github.com/derrickotu/bcuc-database-schema",
-      verifiedBySupervisor: true,
-      benchmarkMetric: "Zero Data Leakage on Multi-Tenant RLS",
-      updatedAt: "Apr 2025",
-    },
-    {
-      id: "art-004",
-      tier: "TIER_4",
-      tierLabel: "Tier 4: DevOps & Cloud",
-      title: "Automated Multi-Stage CI/CD Container Pipeline",
-      description:
-        "Production delivery automation orchestrating Docker multi-stage builds, automated linting, test suites, and zero-downtime deployment.",
-      architectureNotes:
-        "Optimized Docker alpine runner, automated semantic tagging, branch protection rules on main deployment branch.",
-      technologies: ["Docker", "CI/CD", "GitHub Actions", "Git"],
-      repoUrl: "https://github.com/derrickotu/bcuc-devops-pipeline",
-      verifiedBySupervisor: true,
-      benchmarkMetric: "100% Automated Deployment Success",
-      updatedAt: "Apr 2025",
-    },
-  ];
-
-  const [skills, setSkills] = useState<string[]>(defaultSkills);
-  const [newSkillInput, setNewSkillInput] = useState("");
-  const [artifacts, setArtifacts] = useState<PortfolioArtifact[]>(defaultArtifacts);
-  const [activeFilter, setActiveFilter] = useState<"ALL" | PortfolioTier>("ALL");
-
-  // Modal State
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formTier, setFormTier] = useState<PortfolioTier>("TIER_1");
-  const [formTitle, setFormTitle] = useState("");
-  const [formDescription, setFormDescription] = useState("");
-  const [formArchNotes, setFormArchNotes] = useState("");
-  const [formTechInput, setFormTechInput] = useState("");
-  const [formRepoUrl, setFormRepoUrl] = useState("");
-  const [formLiveUrl, setFormLiveUrl] = useState("");
-  const [formMetric, setFormMetric] = useState("");
-
-  // Load from localStorage on mount
   useEffect(() => {
-    try {
-      const storedSkills = localStorage.getItem("bcuc_portfolio_skills_v1");
-      if (storedSkills) {
-        setSkills(JSON.parse(storedSkills));
-      }
-
-      const storedArtifacts = localStorage.getItem("bcuc_portfolio_artifacts_v1");
-      if (storedArtifacts) {
-        setArtifacts(JSON.parse(storedArtifacts));
-      }
-    } catch {
-      // Fallback to defaults
-    }
+    setMounted(true);
   }, []);
 
-  // Save skills when modified
-  const handleAddSkill = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newSkillInput.trim();
-    if (!trimmed) return;
-    if (skills.some((s) => s.toLowerCase() === trimmed.toLowerCase())) {
-      setNewSkillInput("");
-      return;
-    }
-
-    const updated = [...skills, trimmed];
-    setSkills(updated);
-    localStorage.setItem("bcuc_portfolio_skills_v1", JSON.stringify(updated));
-    setNewSkillInput("");
-  };
-
-  const handleRemoveSkill = (skillToRemove: string) => {
-    const updated = skills.filter((s) => s !== skillToRemove);
-    setSkills(updated);
-    localStorage.setItem("bcuc_portfolio_skills_v1", JSON.stringify(updated));
-  };
-
-  // Add Artifact Handler
-  const handleCreateArtifact = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formTitle.trim() || !formDescription.trim()) return;
-
-    const tierLabels: Record<PortfolioTier, string> = {
-      TIER_1: "Tier 1: Frontend Architecture",
-      TIER_2: "Tier 2: Backend & APIs",
-      TIER_3: "Tier 3: Database Engineering",
-      TIER_4: "Tier 4: DevOps & Cloud",
-    };
-
-    const techArray = formTechInput
-      .split(",")
-      .map((t) => t.trim())
-      .filter((t) => t.length > 0);
-
-    const newArtifact: PortfolioArtifact = {
-      id: `art-${Date.now()}`,
-      tier: formTier,
-      tierLabel: tierLabels[formTier],
-      title: formTitle.trim(),
-      description: formDescription.trim(),
-      architectureNotes: formArchNotes.trim() || "Peer-reviewed technical capstone architecture.",
-      technologies: techArray.length > 0 ? techArray : ["TypeScript", "Next.js"],
-      repoUrl: formRepoUrl.trim() || "https://github.com/derrickotu",
-      liveUrl: formLiveUrl.trim() || undefined,
+  const projects: ProjectItem[] = [
+    {
+      id: 'proj-01',
+      title: 'ExitFlow: Autonomous Exit Clearance & Graduate Portfolio System',
+      category: 'Final Year Capstone Project',
+      abstract:
+        'A reactive multi-desk institutional clearance and graduate credential verification platform utilizing discrete Jaccard skill alignment and zero-knowledge verification tokens.',
+      technologies: ['Next.js 14', 'TypeScript', 'Tailwind CSS', 'HTML5 BroadcastChannel', 'Set Theory Math'],
+      liveDemoUrl: 'https://bluecrest-exitflow.vercel.app',
+      repoUrl: 'https://github.com/ADOdevworks/bluecrest-system',
       verifiedBySupervisor: true,
-      benchmarkMetric: formMetric.trim() || "Production Verified",
-      updatedAt: "May 2025",
-    };
+      supervisorName: 'Dr. Samuel Quaye (Supervisor Approved)',
+      benchmarkMetric: '100% Automated Multi-Desk Signoff & Sub-250ms TTI',
+      updatedAt: 'Apr 2025',
+    },
+    {
+      id: 'proj-02',
+      title: 'Intelligent Academic Timetable & Examination Allocator',
+      category: 'Departmental Research Project',
+      abstract:
+        'Constraint-satisfaction scheduling engine optimizing lecture hall utility, faculty availability, and student cohort overlaps for tertiary colleges.',
+      technologies: ['React', 'TypeScript', 'Python', 'FastAPI', 'Genetic Algorithms'],
+      liveDemoUrl: 'https://github.com/ADOdevworks/bluecrest-system',
+      repoUrl: 'https://github.com/ADOdevworks/bluecrest-system',
+      verifiedBySupervisor: true,
+      supervisorName: 'Mr. Godson (Academic Registry Verified)',
+      benchmarkMetric: '98.4% Conflict Reduction Across 42 Cohorts',
+      updatedAt: 'Jan 2025',
+    },
+    {
+      id: 'proj-03',
+      title: 'Automated CI/CD Tertiary Deployment Engine',
+      category: 'Cloud Infrastructure System',
+      abstract:
+        'Zero-downtime continuous deployment pipeline integrated with automated linting, unit testing, and edge CDN distribution for university portals.',
+      technologies: ['Docker', 'GitHub Actions', 'Vercel Edge', 'Node.js', 'Bash'],
+      liveDemoUrl: 'https://github.com/ADOdevworks/bluecrest-system',
+      repoUrl: 'https://github.com/ADOdevworks/bluecrest-system',
+      verifiedBySupervisor: true,
+      supervisorName: 'School of Technology Audit',
+      benchmarkMetric: '100% Automated Deployment Success Rate',
+      updatedAt: 'Mar 2025',
+    },
+  ];
 
-    const updated = [newArtifact, ...artifacts];
-    setArtifacts(updated);
-    localStorage.setItem("bcuc_portfolio_artifacts_v1", JSON.stringify(updated));
-
-    // Reset Form & Close Modal
-    setFormTitle("");
-    setFormDescription("");
-    setFormArchNotes("");
-    setFormTechInput("");
-    setFormRepoUrl("");
-    setFormLiveUrl("");
-    setFormMetric("");
-    setIsModalOpen(false);
+  const candidate = {
+    name: 'Ayornu Derrick Otu',
+    indexNumber: '300622032480',
+    programme: 'BSc Information Technology',
+    school: 'School of Technology',
+    institution: 'BlueCrest University College Ghana',
+    classYear: 'Class of 2025',
+    cgpa: '3.88 / 4.00',
+    honours: 'First Class Honours (Distinction)',
+    verificationToken: 'BCUC-CLR-300622032480-2025-VALID',
+    skills: [
+      'Next.js 14 / React',
+      'TypeScript / JavaScript',
+      'Tailwind CSS / UI Engineering',
+      'Node.js / Express',
+      'Python / Discrete Mathematics',
+      'PostgreSQL / SQLite',
+      'System Architecture & Security',
+      'Git / CI/CD DevOps',
+    ],
   };
 
-  // Delete Artifact
-  const handleDeleteArtifact = (id: string) => {
-    if (confirm("Are you sure you want to remove this verified artifact from your portfolio?")) {
-      const updated = artifacts.filter((a) => a.id !== id);
-      setArtifacts(updated);
-      localStorage.setItem("bcuc_portfolio_artifacts_v1", JSON.stringify(updated));
+  const handleCopyShareLink = () => {
+    if (typeof window !== 'undefined') {
+      navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2500);
     }
   };
 
-  const filteredArtifacts =
-    activeFilter === "ALL" ? artifacts : artifacts.filter((a) => a.tier === activeFilter);
-
-  const getTierBadgeStyle = (tier: PortfolioTier) => {
-    switch (tier) {
-      case "TIER_1":
-        return "bg-blue-50 text-[#0b2b6b] border-blue-200";
-      case "TIER_2":
-        return "bg-emerald-50 text-emerald-800 border-emerald-200";
-      case "TIER_3":
-        return "bg-purple-50 text-purple-800 border-purple-200";
-      case "TIER_4":
-        return "bg-amber-50 text-amber-900 border-amber-200";
-    }
-  };
+  if (!mounted) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-500 font-sans">
+        Loading Graduate Portfolio...
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-16 font-sans">
-      {/* Top Navigation Bar with Official Crest Logo */}
-      <header className="bg-[#0b2b6b] text-white border-b border-[#081e4a] shadow-md sticky top-0 z-40">
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-16">
+      {/* Top Navigation */}
+      <header className="bg-[#0b2b6b] text-white shadow-md sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center space-x-3.5">
-            <div className="w-10 h-10 rounded-lg bg-white/10 p-1 flex items-center justify-center border border-white/20 shadow-sm">
-              <BlueCrestLogo className="w-8 h-8" />
-            </div>
-            <div>
-              <div className="text-base font-bold tracking-tight text-white flex items-center space-x-2">
-                <span>BlueCrest ExitFlow</span>
-              </div>
-              <div className="text-xs text-blue-200 font-medium">
-                4-Tier Technical Portfolio Stack
-              </div>
-            </div>
+          <div className="flex items-center gap-3">
+            <BlueCrestLogo variant="shield" size="sm" showText={true} />
+            <span className="hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded bg-blue-900 text-amber-300 border border-blue-700">
+              Verified Graduate Portfolio
+            </span>
           </div>
 
-          <div className="flex items-center space-x-3">
-            <Link
-              href="/dashboard/jobs"
-              className="px-3.5 py-1.5 rounded-lg bg-[#f59e0b] hover:bg-amber-500 text-xs font-bold text-slate-950 transition-all flex items-center space-x-1.5 shadow-sm"
+          <div className="flex items-center gap-3 text-xs">
+            <button
+              onClick={handleCopyShareLink}
+              className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-3 py-1.5 rounded transition shadow flex items-center gap-1.5"
             >
-              <svg className="w-4 h-4 text-slate-950" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
               </svg>
-              <span>Career Skill Matcher</span>
-            </Link>
-
+              {copiedLink ? 'Link Copied!' : 'Share Portfolio'}
+            </button>
             <Link
               href="/dashboard/student"
-              className="px-3.5 py-1.5 rounded-lg bg-blue-950/70 hover:bg-blue-900 text-xs font-semibold text-white border border-blue-400/40 transition-all flex items-center space-x-1.5 shadow-sm"
+              className="bg-blue-900 hover:bg-blue-800 text-white font-medium px-3 py-1.5 rounded transition border border-blue-700"
             >
-              <svg className="w-4 h-4 text-blue-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-              </svg>
-              <span>Back to Clearance</span>
+              Student Portal &rarr;
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Main Content Workspace */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
-        {/* Candidate Bio Header Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-7 shadow-sm">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-2xl sm:text-3xl font-black text-[#0b2b6b] tracking-tight">
-                  {student.fullName}
-                </h1>
-                <span className="px-3 py-1 rounded-md bg-blue-50 text-[#0b2b6b] border border-blue-200 text-xs font-mono font-bold">
-                  {student.studentId}
-                </span>
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+        {/* Candidate Banner */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="flex items-start gap-4">
+              <div className="w-16 h-16 rounded-full bg-[#0b2b6b] text-amber-400 font-extrabold text-2xl flex items-center justify-center shadow border-2 border-amber-400 shrink-0">
+                AD
               </div>
-
-              <p className="text-sm text-slate-600 font-semibold">
-                {student.programme} • {student.department}
-              </p>
-
-              <p className="text-xs text-slate-500 italic max-w-2xl leading-relaxed pt-1">
-                "{student.bio}"
-              </p>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-xl sm:text-2xl font-black text-[#0b2b6b]">{candidate.name}</h1>
+                  <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-0.5 rounded-full border border-emerald-300">
+                    Exit Clearance Verified
+                  </span>
+                </div>
+                <p className="text-sm font-semibold text-slate-700 mt-0.5">
+                  {candidate.programme} &bull; {candidate.school}
+                </p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Index No: <span className="font-mono font-bold text-slate-700">{candidate.indexNumber}</span> &bull; Standing: <span className="font-bold text-amber-600">{candidate.honours} (GPA: {candidate.cgpa})</span>
+                </p>
+              </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <button
-                onClick={() => setIsModalOpen(true)}
-                className="px-4 py-2.5 rounded-xl bg-[#0b2b6b] hover:bg-blue-900 text-white text-xs font-bold shadow-md transition-all flex items-center justify-center space-x-2 cursor-pointer"
-              >
-                <svg className="w-4 h-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                </svg>
-                <span>Add Technical Artifact</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Verified Technical Skills Matrix Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-bold text-[#0b2b6b] tracking-tight flex items-center space-x-2">
-                <span>Verified Technical Skills Matrix</span>
-                <span className="px-2 py-0.5 rounded bg-amber-50 text-[#0b2b6b] border border-amber-200 text-[11px] font-bold">
-                  {skills.length} Registered
-                </span>
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Competencies registered here dynamically feed into the Set-Theoretic Career Skill Matcher engine.
-              </p>
-            </div>
-
-            {/* Quick Skill Add Input */}
-            <form onSubmit={handleAddSkill} className="flex items-center space-x-2">
-              <input
-                type="text"
-                placeholder="Add skill (e.g. GraphQL)..."
-                value={newSkillInput}
-                onChange={(e) => setNewSkillInput(e.target.value)}
-                className="px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] w-48 sm:w-56"
-              />
-              <button
-                type="submit"
-                className="px-3.5 py-1.5 bg-[#0b2b6b] hover:bg-blue-900 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer"
-              >
-                Add
-              </button>
-            </form>
-          </div>
-
-          {/* Skill Pills Container */}
-          <div className="flex flex-wrap gap-2 pt-1">
-            {skills.map((skill) => (
-              <span
-                key={skill}
-                className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-50 text-slate-800 border border-slate-200 hover:border-slate-300 transition-colors"
-              >
-                <span>{skill}</span>
-                <button
-                  onClick={() => handleRemoveSkill(skill)}
-                  className="text-slate-400 hover:text-rose-600 font-bold ml-1 cursor-pointer"
-                  title="Remove skill"
-                >
-                  ×
-                </button>
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs md:text-right shrink-0">
+              <span className="text-slate-500 block">Cryptographic Verification Token:</span>
+              <span className="font-mono font-bold text-[#0b2b6b] block text-xs mt-0.5 select-all">
+                {candidate.verificationToken}
               </span>
-            ))}
+              <Link
+                href={`/verify?token=${candidate.verificationToken}`}
+                className="text-xs text-blue-700 hover:text-blue-900 font-semibold underline mt-1 inline-block"
+              >
+                Inspect Public Authenticator &rarr;
+              </Link>
+            </div>
+          </div>
+
+          {/* Navigation Tabs */}
+          <div className="flex border-b border-slate-200 mt-6 gap-2 sm:gap-4 text-xs font-bold">
+            <button
+              onClick={() => setActiveTab('capstone')}
+              className={`pb-2.5 px-2 transition border-b-2 ${
+                activeTab === 'capstone'
+                  ? 'border-[#0b2b6b] text-[#0b2b6b]'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Featured Capstone
+            </button>
+            <button
+              onClick={() => setActiveTab('projects')}
+              className={`pb-2.5 px-2 transition border-b-2 ${
+                activeTab === 'projects'
+                  ? 'border-[#0b2b6b] text-[#0b2b6b]'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Project Repository ({projects.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('skills')}
+              className={`pb-2.5 px-2 transition border-b-2 ${
+                activeTab === 'skills'
+                  ? 'border-[#0b2b6b] text-[#0b2b6b]'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Technical Skills & Competencies
+            </button>
           </div>
         </div>
 
-        {/* Tier Filter Bar */}
-        <div className="flex flex-wrap items-center gap-2">
-          {(["ALL", "TIER_1", "TIER_2", "TIER_3", "TIER_4"] as const).map((filterKey) => {
-            const labels = {
-              ALL: "ALL ARTIFACTS",
-              TIER_1: "TIER 1 (Frontend)",
-              TIER_2: "TIER 2 (Backend)",
-              TIER_3: "TIER 3 (Database)",
-              TIER_4: "TIER 4 (DevOps)",
-            };
-            const count =
-              filterKey === "ALL"
-                ? artifacts.length
-                : artifacts.filter((a) => a.tier === filterKey).length;
-
-            return (
-              <button
-                key={filterKey}
-                onClick={() => setActiveFilter(filterKey)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
-                  activeFilter === filterKey
-                    ? "bg-[#0b2b6b] text-white shadow-sm"
-                    : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-                }`}
-              >
-                {labels[filterKey]} ({count})
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Artifacts Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filteredArtifacts.map((artifact) => (
-            <div
-              key={artifact.id}
-              className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition-all space-y-4"
-            >
-              <div className="space-y-3">
-                {/* Header: Tier Tag & Delete Button */}
-                <div className="flex items-center justify-between">
-                  <span
-                    className={`px-3 py-0.5 rounded-full text-[11px] font-bold tracking-wide border ${getTierBadgeStyle(
-                      artifact.tier
-                    )}`}
-                  >
-                    {artifact.tierLabel}
-                  </span>
-
-                  <button
-                    onClick={() => handleDeleteArtifact(artifact.id)}
-                    className="text-slate-400 hover:text-rose-600 transition-colors p-1"
-                    title="Remove artifact"
-                  >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.8}
-                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                      />
-                    </svg>
-                  </button>
-                </div>
-
-                {/* Title & Description */}
-                <div>
-                  <h3 className="text-lg font-black text-[#0b2b6b] tracking-tight">
-                    {artifact.title}
-                  </h3>
-                  <p className="text-xs text-slate-600 leading-relaxed mt-1">
-                    {artifact.description}
-                  </p>
-                </div>
-
-                {/* Architecture Notes Box */}
-                <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
-                  <span className="font-bold text-slate-700 block mb-0.5 uppercase tracking-wider text-[10px]">
-                    Architectural Significance:
-                  </span>
-                  <p className="text-slate-600 italic">"{artifact.architectureNotes}"</p>
-                </div>
-
-                {/* Technology Badges */}
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {artifact.technologies.map((tech) => (
-                    <span
-                      key={tech}
-                      className="px-2 py-0.5 rounded bg-blue-50 text-[#0b2b6b] text-[11px] font-semibold border border-blue-100 font-mono"
-                    >
-                      {tech}
+        {/* Tab 1: Capstone */}
+        {activeTab === 'capstone' && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+              <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+                <div className="space-y-3 max-w-3xl">
+                  <div className="flex items-center gap-2">
+                    <span className="bg-amber-100 text-amber-900 text-xs font-bold px-2 py-0.5 rounded border border-amber-300">
+                      BSc IT Final Year Project
                     </span>
-                  ))}
-                </div>
-              </div>
+                    <span className="text-xs text-slate-400">&bull;</span>
+                    <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1">
+                      <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                      </svg>
+                      {projects[0].supervisorName}
+                    </span>
+                  </div>
 
-              {/* Bottom Actions & Verification Proof */}
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-                <div className="flex items-center space-x-1.5 text-emerald-700 font-bold">
-                  <svg className="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
-                    <path
-                      fillRule="evenodd"
-                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                  <span>{artifact.benchmarkMetric}</span>
+                  <h2 className="text-xl font-bold text-[#0b2b6b]">{projects[0].title}</h2>
+                  <p className="text-sm text-slate-600 leading-relaxed text-justify">
+                    {projects[0].abstract}
+                  </p>
+
+                  <div>
+                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+                      Core Technology Stack & Paradigms:
+                    </h3>
+                    <div className="flex flex-wrap gap-1.5">
+                      {projects[0].technologies.map((tech) => (
+                        <span key={tech} className="bg-slate-100 text-slate-800 text-xs font-medium px-2.5 py-1 rounded border border-slate-200">
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-blue-50 border-l-4 border-[#0b2b6b] p-3 text-xs text-blue-950 font-medium">
+                    <strong>Measured Performance Benchmark:</strong> {projects[0].benchmarkMetric}
+                  </div>
                 </div>
 
-                <div className="flex items-center space-x-3">
-                  {artifact.liveUrl && (
-                    <a
-                      href={artifact.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-700 hover:text-blue-900 font-bold underline"
-                    >
-                      Live System ↗
-                    </a>
-                  )}
+                <div className="flex flex-col gap-2 shrink-0 lg:w-48">
                   <a
-                    href={artifact.repoUrl}
+                    href={projects[0].liveDemoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-slate-700 hover:text-[#0b2b6b] font-bold flex items-center space-x-1"
+                    className="w-full bg-[#0b2b6b] hover:bg-blue-900 text-white font-bold text-xs py-2.5 px-4 rounded text-center transition shadow flex items-center justify-center gap-2"
                   >
-                    <span>Inspect Code</span>
-                    <span>↗</span>
+                    <span>Launch Live Demo</span>
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    </svg>
+                  </a>
+                  <a
+                    href={projects[0].repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs py-2.5 px-4 rounded text-center transition border border-slate-300 flex items-center justify-center gap-2"
+                  >
+                    <span>GitHub Repository</span>
+                    <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                      <path fillRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clipRule="evenodd" />
+                    </svg>
                   </a>
                 </div>
               </div>
             </div>
-          ))}
-        </div>
-
-        {/* Modal: Add Technical Artifact */}
-        {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 className="text-lg font-black text-[#0b2b6b] tracking-tight">
-                  Add Technical Artifact
-                </h3>
-                <button
-                  onClick={() => setIsModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <form onSubmit={handleCreateArtifact} className="space-y-3.5 text-xs">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Select Technical Tier
-                  </label>
-                  <select
-                    value={formTier}
-                    onChange={(e) => setFormTier(e.target.value as PortfolioTier)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] font-medium"
-                  >
-                    <option value="TIER_1">Tier 1: Frontend Architecture</option>
-                    <option value="TIER_2">Tier 2: Backend &amp; APIs</option>
-                    <option value="TIER_3">Tier 3: Database Engineering</option>
-                    <option value="TIER_4">Tier 4: DevOps &amp; Cloud Infrastructure</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Artifact Title *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Distributed Event-Driven Message Broker"
-                    value={formTitle}
-                    onChange={(e) => setFormTitle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Summary &amp; Implementation Description *
-                  </label>
-                  <textarea
-                    required
-                    rows={2}
-                    placeholder="Describe problem solved, core system design, and algorithms employed..."
-                    value={formDescription}
-                    onChange={(e) => setFormDescription(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Architectural Significance Note
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Fault-tolerant consensus protocol with zero data loss"
-                    value={formArchNotes}
-                    onChange={(e) => setFormArchNotes(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Technologies (comma-separated)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. React, Next.js, TypeScript, PostgreSQL"
-                    value={formTechInput}
-                    onChange={(e) => setFormTechInput(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      GitHub / Repo URL
-                    </label>
-                    <input
-                      type="url"
-                      placeholder="https://github.com/..."
-                      value={formRepoUrl}
-                      onChange={(e) => setFormRepoUrl(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Live URL (Optional)
-                    </label>
-                    <input
-                      type="url"
-                      placeholder="https://..."
-                      value={formLiveUrl}
-                      onChange={(e) => setFormLiveUrl(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Benchmark Metric / Validation
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. 99.8% Test Coverage / Supervisor Signed"
-                    value={formMetric}
-                    onChange={(e) => setFormMetric(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
-                  />
-                </div>
-
-                <div className="pt-3 flex items-center justify-end space-x-2 border-t border-slate-100">
-                  <button
-                    type="button"
-                    onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2 rounded-lg bg-[#0b2b6b] hover:bg-blue-900 text-white font-bold cursor-pointer"
-                  >
-                    Save Artifact
-                  </button>
-                </div>
-              </form>
-            </div>
           </div>
         )}
 
-        {/* Footer */}
-        <div className="border-t border-slate-200 pt-6 text-center text-xs text-slate-500 space-y-1">
-          <div className="font-semibold text-slate-700">
-            BlueCrest University College • Automated Exit-Clearance &amp; Technical Portfolio System
+        {/* Tab 2: All Projects */}
+        {activeTab === 'projects' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {projects.map((proj) => (
+              <div key={proj.id} className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between text-xs mb-2">
+                    <span className="font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                      {proj.category}
+                    </span>
+                    <span className="text-slate-400 font-mono">{proj.updatedAt}</span>
+                  </div>
+                  <h3 className="font-bold text-slate-900 text-base mb-2">{proj.title}</h3>
+                  <p className="text-xs text-slate-600 line-clamp-3 mb-4 leading-relaxed">
+                    {proj.abstract}
+                  </p>
+                  <div className="flex flex-wrap gap-1 mb-4">
+                    {proj.technologies.slice(0, 4).map((tech) => (
+                      <span key={tech} className="bg-slate-100 text-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded">
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-emerald-700 font-semibold text-[11px] truncate max-w-[200px]">
+                    &bull; {proj.supervisorName}
+                  </span>
+                  <a
+                    href={proj.repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#0b2b6b] hover:text-blue-800 font-bold"
+                  >
+                    View Code &rarr;
+                  </a>
+                </div>
+              </div>
+            ))}
           </div>
-          <div>Department of Computer Science &amp; Information Technology • Accra, Ghana</div>
-        </div>
+        )}
+
+        {/* Tab 3: Skills */}
+        {activeTab === 'skills' && (
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <h2 className="text-base font-bold text-[#0b2b6b] mb-4">Verified Technical Competencies</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              {candidate.skills.map((skill) => (
+                <div key={skill} className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-center">
+                  <span className="text-xs font-bold text-slate-800 block">{skill}</span>
+                  <span className="text-[10px] text-emerald-600 font-semibold block mt-1">
+                    &bull; Verified by School of Technology
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );
