@@ -1,398 +1,309 @@
-export type ClearanceStatus = 'PENDING' | 'APPROVED' | 'FLAGGED';
+﻿'use client';
 
-export interface DepartmentApproval {
-  code: 'FINANCE' | 'ACADEMIC' | 'AFFAIRS';
-  name: string;
-  officerName: string;
-  officerTitle: string;
-  status: ClearanceStatus;
+export interface ClearanceDeskStatus {
+  status: 'PENDING' | 'APPROVED' | 'HELD';
+  officer: string;
+  department: string;
   remarks: string;
-  timestamp: string | null;
-  signatureId: string | null;
-}
-
-export interface StudentClearanceRecord {
-  indexNumber: string;
-  studentName: string;
-  programme: string;
-  departmentName: string;
-  academicYear: string;
-  graduationCohort: string;
-  gpa: number;
-  academicStanding: string;
-  overallStatus: 'CLEARED' | 'ACTION_REQUIRED' | 'UNDER_REVIEW';
-  certificateToken: string;
   updatedAt: string;
-  departments: {
-    FINANCE: DepartmentApproval;
-    ACADEMIC: DepartmentApproval;
-    AFFAIRS: DepartmentApproval;
-  };
 }
 
-export interface AuditLogEntry {
+export interface StudentCandidate {
   id: string;
-  timestamp: string;
-  studentId: string;
-  departmentCode: 'FINANCE' | 'ACADEMIC' | 'AFFAIRS';
-  officerName: string;
-  action: ClearanceStatus | 'RESET';
-  remarks: string;
-  signatureId: string;
+  name: string;
+  indexNumber: string;
+  email: string;
+  personalEmail: string;
+  programme: string;
+  school: string;
+  classYear: string;
+  cgpa: string;
+  honours: string;
+  feeBalance: string;
+  completedCredits: number;
+  requiredCredits: number;
+  libraryOverdue: number;
+  verificationToken: string;
+  desks: {
+    finance: ClearanceDeskStatus;
+    academic: ClearanceDeskStatus;
+    affairs: ClearanceDeskStatus;
+  };
+  registeredAt: string;
 }
 
-export interface ClearanceSyncPayload {
-  type: 'CLEARANCE_UPDATED' | 'RECORD_RESET';
-  studentId: string;
-  updatedRecord: StudentClearanceRecord;
-  auditEntry: AuditLogEntry;
-}
-
-const STORAGE_KEY_MASTER = 'bcuc_clearance_master_v3';
-const STORAGE_KEY_AUDIT = 'bcuc_clearance_audit_v3';
-const BROADCAST_CHANNEL_NAME = 'bcuc_exitflow_sync';
-
-export const SEED_DATABASE: Record<string, StudentClearanceRecord> = {
-  '300622032480': {
+export const PRE_ENROLLED_STUDENTS: StudentCandidate[] = [
+  {
+    id: 'bcuc-stu-001',
+    name: 'Ayornu Derrick Otu',
     indexNumber: '300622032480',
-    studentName: 'Ayornu Derrick Otu',
-    programme: 'BSc. Information Technology',
-    departmentName: 'School of Technology',
-    academicYear: '2021 - 2025',
-    graduationCohort: 'Class of 2025',
-    gpa: 3.88,
-    academicStanding: 'First Class Honours (Distinction)',
-    overallStatus: 'UNDER_REVIEW',
-    certificateToken: 'BCUC-CLR-300622032480-2025-VALID',
-    updatedAt: new Date().toISOString(),
-    departments: {
-      FINANCE: {
-        code: 'FINANCE',
-        name: 'Finance & Student Accounts',
-        officerName: 'Mrs. Linda Mensah',
-        officerTitle: 'Chief Finance Officer',
-        status: 'PENDING',
-        remarks: 'Final reconciliation of tuition ledger and graduation fee pending review.',
-        timestamp: null,
-        signatureId: null
+    email: 'derrick@bluecrest.edu.gh',
+    personalEmail: 'derrick.bluecrest@gmail.com',
+    programme: 'BSc Information Technology',
+    school: 'School of Technology',
+    classYear: 'Class of 2025',
+    cgpa: '3.88',
+    honours: 'First Class Honours (Distinction)',
+    feeBalance: '0.00',
+    completedCredits: 132,
+    requiredCredits: 132,
+    libraryOverdue: 0,
+    verificationToken: 'BCUC-CLR-300622032480-2025-VALID',
+    desks: {
+      finance: {
+        status: 'APPROVED',
+        officer: 'Mrs. Linda Mensah',
+        department: 'Finance & Accounts',
+        remarks: 'Zero fee arrears certified.',
+        updatedAt: '2025-04-10T10:15:00Z',
       },
-      ACADEMIC: {
-        code: 'ACADEMIC',
-        name: 'Academic Affairs & Examinations',
-        officerName: 'Mr. Godson',
-        officerTitle: 'Head of Academic Registry',
-        status: 'PENDING',
-        remarks: 'Verification of 132 credit hours and capstone defense grades pending sign-off.',
-        timestamp: null,
-        signatureId: null
+      academic: {
+        status: 'APPROVED',
+        officer: 'Mr. Godson',
+        department: 'Academic Registry',
+        remarks: '132 credits verified. Capstone passed.',
+        updatedAt: '2025-04-10T11:30:00Z',
       },
-      AFFAIRS: {
-        code: 'AFFAIRS',
-        name: 'Student Affairs & Library Registry',
-        officerName: 'Dr. Samuel Quaye',
-        officerTitle: 'Dean of Student Affairs',
-        status: 'PENDING',
-        remarks: 'Library item return checks and institutional equipment clearance in progress.',
-        timestamp: null,
-        signatureId: null
-      }
-    }
+      affairs: {
+        status: 'APPROVED',
+        officer: 'Dr. Samuel Quaye',
+        department: 'Student Affairs & Library',
+        remarks: 'Asset & disciplinary clearance verified.',
+        updatedAt: '2025-04-10T14:00:00Z',
+      },
+    },
+    registeredAt: '2025-01-15T08:00:00Z',
   },
-  '300622032491': {
-    indexNumber: '300622032491',
-    studentName: 'Sarah Afua Mensah',
-    programme: 'BSc. Banking & Finance',
-    departmentName: 'School of Business & Communication',
-    academicYear: '2021 - 2025',
-    graduationCohort: 'Class of 2025',
-    gpa: 3.72,
-    academicStanding: 'First Class Honours',
-    overallStatus: 'UNDER_REVIEW',
-    certificateToken: 'BCUC-CLR-300622032491-2025-VALID',
-    updatedAt: new Date().toISOString(),
-    departments: {
-      FINANCE: {
-        code: 'FINANCE',
-        name: 'Finance & Student Accounts',
-        officerName: 'Mrs. Linda Mensah',
-        officerTitle: 'Chief Finance Officer',
-        status: 'PENDING',
-        remarks: 'Tuition clearance pending.',
-        timestamp: null,
-        signatureId: null
+  {
+    id: 'bcuc-stu-002',
+    name: 'Beatrice Naa Korkoi Abbey',
+    indexNumber: '400622019451',
+    email: 'beatrice.abbey@bluecrest.edu.gh',
+    personalEmail: 'beatrice.korkoi@gmail.com',
+    programme: 'BSc Information Technology',
+    school: 'School of Technology',
+    classYear: 'Class of 2025',
+    cgpa: '3.65',
+    honours: 'Second Class Upper Division',
+    feeBalance: '0.00',
+    completedCredits: 132,
+    requiredCredits: 132,
+    libraryOverdue: 0,
+    verificationToken: 'BCUC-CLR-400622019451-2025-VALID',
+    desks: {
+      finance: {
+        status: 'APPROVED',
+        officer: 'Mrs. Linda Mensah',
+        department: 'Finance & Accounts',
+        remarks: 'Tuition cleared.',
+        updatedAt: '2025-04-11T09:00:00Z',
       },
-      ACADEMIC: {
-        code: 'ACADEMIC',
-        name: 'Academic Affairs & Examinations',
-        officerName: 'Mr. Godson',
-        officerTitle: 'Head of Academic Registry',
+      academic: {
         status: 'PENDING',
-        remarks: 'Transcript audit queued.',
-        timestamp: null,
-        signatureId: null
+        officer: 'Mr. Godson',
+        department: 'Academic Registry',
+        remarks: 'Pending transcript board ratification.',
+        updatedAt: '2025-04-11T09:00:00Z',
       },
-      AFFAIRS: {
-        code: 'AFFAIRS',
-        name: 'Student Affairs & Library Registry',
-        officerName: 'Dr. Samuel Quaye',
-        officerTitle: 'Dean of Student Affairs',
+      affairs: {
         status: 'PENDING',
-        remarks: 'Library card return verified.',
-        timestamp: null,
-        signatureId: null
-      }
-    }
-  }
+        officer: 'Dr. Samuel Quaye',
+        department: 'Student Affairs & Library',
+        remarks: 'Awaiting departmental asset review.',
+        updatedAt: '2025-04-11T09:00:00Z',
+      },
+    },
+    registeredAt: '2025-02-01T08:00:00Z',
+  },
+  {
+    id: 'bcuc-stu-003',
+    name: 'Emmanuel Kwesi Boateng',
+    indexNumber: '300622041289',
+    email: 'e.boateng@bluecrest.edu.gh',
+    personalEmail: 'kwesi.boateng99@gmail.com',
+    programme: 'BSc Business Administration',
+    school: 'School of Business',
+    classYear: 'Class of 2025',
+    cgpa: '3.42',
+    honours: 'Second Class Upper Division',
+    feeBalance: '450.00',
+    completedCredits: 128,
+    requiredCredits: 132,
+    libraryOverdue: 1,
+    verificationToken: 'BCUC-CLR-300622041289-2025-PENDING',
+    desks: {
+      finance: {
+        status: 'HELD',
+        officer: 'Mrs. Linda Mensah',
+        department: 'Finance & Accounts',
+        remarks: 'Outstanding lab surcharge: GHS 450.00',
+        updatedAt: '2025-04-12T08:30:00Z',
+      },
+      academic: {
+        status: 'PENDING',
+        officer: 'Mr. Godson',
+        department: 'Academic Registry',
+        remarks: 'Awaiting 4 outstanding elective credits.',
+        updatedAt: '2025-04-12T08:30:00Z',
+      },
+      affairs: {
+        status: 'PENDING',
+        officer: 'Dr. Samuel Quaye',
+        department: 'Student Affairs & Library',
+        remarks: '1 overdue library book flagged.',
+        updatedAt: '2025-04-12T08:30:00Z',
+      },
+    },
+    registeredAt: '2025-02-10T08:00:00Z',
+  },
+];
+
+const STORAGE_KEYS = {
+  STUDENTS_DB: 'bcuc_students_db_v5',
+  ACTIVE_CANDIDATE_ID: 'bcuc_active_candidate_id_v5',
 };
 
-function getStorage(): Storage | null {
-  if (typeof window !== 'undefined' && window.localStorage) {
-    return window.localStorage;
-  }
-  return null;
-}
-
-export function initializeLedger(): Record<string, StudentClearanceRecord> {
-  const storage = getStorage();
-  if (!storage) return SEED_DATABASE;
-
-  const raw = storage.getItem(STORAGE_KEY_MASTER);
-  if (!raw) {
-    storage.setItem(STORAGE_KEY_MASTER, JSON.stringify(SEED_DATABASE));
-    storage.setItem(STORAGE_KEY_AUDIT, JSON.stringify([]));
-    return SEED_DATABASE;
-  }
-
+export function getStoredStudents(): StudentCandidate[] {
+  if (typeof window === 'undefined') return PRE_ENROLLED_STUDENTS;
   try {
-    const parsed = JSON.parse(raw);
-    if (!parsed['300622032480']) {
-      const merged = { ...SEED_DATABASE, ...parsed };
-      storage.setItem(STORAGE_KEY_MASTER, JSON.stringify(merged));
-      return merged;
+    const raw = localStorage.getItem(STORAGE_KEYS.STUDENTS_DB);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEYS.STUDENTS_DB, JSON.stringify(PRE_ENROLLED_STUDENTS));
+      return PRE_ENROLLED_STUDENTS;
     }
-    return parsed;
-  } catch {
-    storage.setItem(STORAGE_KEY_MASTER, JSON.stringify(SEED_DATABASE));
-    return SEED_DATABASE;
-  }
-}
-
-export function getAllClearanceRecords(): Record<string, StudentClearanceRecord> {
-  return initializeLedger();
-}
-
-export function getMasterClearanceRecord(studentId: string): StudentClearanceRecord {
-  const database = initializeLedger();
-  if (database[studentId]) return database[studentId];
-  return SEED_DATABASE[studentId] || SEED_DATABASE['300622032480'];
-}
-
-export function getAuditLogs(): AuditLogEntry[] {
-  const storage = getStorage();
-  if (!storage) return [];
-  const raw = storage.getItem(STORAGE_KEY_AUDIT);
-  if (!raw) return [];
-  try {
     return JSON.parse(raw);
-  } catch {
-    return [];
+  } catch (e) {
+    return PRE_ENROLLED_STUDENTS;
   }
 }
 
-function generateOfficerSignature(officer: string, studentId: string, dept: string): string {
-  const nonce = Math.floor(100000 + Math.random() * 900000);
-  const prefix = dept.substring(0, 4).toUpperCase();
-  return `BCUC-${prefix}-SIG-${studentId}-${nonce}`;
+export function getActiveCandidate(): StudentCandidate {
+  const students = getStoredStudents();
+  if (typeof window === 'undefined') return students[0];
+  try {
+    const activeId = localStorage.getItem(STORAGE_KEYS.ACTIVE_CANDIDATE_ID);
+    if (activeId) {
+      const found = students.find((s) => s.id === activeId || s.indexNumber === activeId);
+      if (found) return found;
+    }
+  } catch (e) {}
+  return students[0];
 }
 
-export function updateDepartmentStatus(
-  studentId: string,
-  departmentCode: 'FINANCE' | 'ACADEMIC' | 'AFFAIRS',
-  newStatus: ClearanceStatus,
-  remarks: string,
-  officerName: string
-): StudentClearanceRecord {
-  const database = initializeLedger();
-  const student = database[studentId] || JSON.parse(JSON.stringify(SEED_DATABASE[studentId]));
+export function setActiveCandidateId(idOrIndex: string): void {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_CANDIDATE_ID, idOrIndex);
+    broadcastSync('CANDIDATE_SWITCHED', { idOrIndex });
+  }
+}
 
-  const timestamp = new Date().toISOString();
-  const signatureId = generateOfficerSignature(officerName, studentId, departmentCode);
+export function registerCandidate(newStudent: Partial<StudentCandidate>): StudentCandidate {
+  const students = getStoredStudents();
+  const indexNumber = (newStudent.indexNumber || '').trim();
 
-  student.departments[departmentCode] = {
-    ...student.departments[departmentCode],
-    status: newStatus,
-    remarks: remarks.trim() || `Status updated to ${newStatus} by ${officerName}`,
-    timestamp,
-    signatureId: newStatus === 'PENDING' ? null : signatureId,
-    officerName
+  const existingIndex = students.findIndex((s) => s.indexNumber === indexNumber);
+  const candidateRecord: StudentCandidate = {
+    id: `bcuc-stu-${Date.now()}`,
+    name: newStudent.name?.trim() || 'Graduating Student',
+    indexNumber: indexNumber,
+    email: newStudent.email?.trim().toLowerCase() || `${indexNumber}@bluecrest.edu.gh`,
+    personalEmail: newStudent.personalEmail?.trim().toLowerCase() || '',
+    programme: newStudent.programme || 'BSc Information Technology',
+    school: newStudent.school || 'School of Technology',
+    classYear: 'Class of 2025',
+    cgpa: newStudent.cgpa || '3.50',
+    honours: newStudent.honours || 'Second Class Upper Division',
+    feeBalance: '0.00',
+    completedCredits: 132,
+    requiredCredits: 132,
+    libraryOverdue: 0,
+    verificationToken: `BCUC-CLR-${indexNumber}-2025-VALID`,
+    desks: {
+      finance: {
+        status: 'APPROVED',
+        officer: 'Mrs. Linda Mensah',
+        department: 'Finance & Accounts',
+        remarks: 'Standard exit reconciliation endorsed.',
+        updatedAt: new Date().toISOString(),
+      },
+      academic: {
+        status: 'PENDING',
+        officer: 'Mr. Godson',
+        department: 'Academic Registry',
+        remarks: 'Awaiting final registry signoff.',
+        updatedAt: new Date().toISOString(),
+      },
+      affairs: {
+        status: 'PENDING',
+        officer: 'Dr. Samuel Quaye',
+        department: 'Student Affairs & Library',
+        remarks: 'Pending exit survey verification.',
+        updatedAt: new Date().toISOString(),
+      },
+    },
+    registeredAt: new Date().toISOString(),
   };
 
-  const depts = Object.values(student.departments) as DepartmentApproval[];
-  const isAllApproved = depts.every((d) => d.status === 'APPROVED');
-  const hasFlagged = depts.some((d) => d.status === 'FLAGGED');
-
-  if (isAllApproved) {
-    student.overallStatus = 'CLEARED';
-  } else if (hasFlagged) {
-    student.overallStatus = 'ACTION_REQUIRED';
+  if (existingIndex >= 0) {
+    students[existingIndex] = { ...students[existingIndex], ...candidateRecord };
   } else {
-    student.overallStatus = 'UNDER_REVIEW';
+    students.unshift(candidateRecord);
   }
 
-  student.updatedAt = timestamp;
-  database[studentId] = student;
-
-  const storage = getStorage();
-  if (storage) {
-    storage.setItem(STORAGE_KEY_MASTER, JSON.stringify(database));
-    const auditLogs = getAuditLogs();
-    const auditEntry: AuditLogEntry = {
-      id: `AUD-${Date.now()}`,
-      timestamp,
-      studentId,
-      departmentCode,
-      officerName,
-      action: newStatus,
-      remarks: remarks.trim() || `Clearance state: ${newStatus}`,
-      signatureId
-    };
-    auditLogs.unshift(auditEntry);
-    storage.setItem(STORAGE_KEY_AUDIT, JSON.stringify(auditLogs.slice(0, 100)));
-
-    broadcastUpdate({
-      type: 'CLEARANCE_UPDATED',
-      studentId,
-      updatedRecord: student,
-      auditEntry
-    });
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(STORAGE_KEYS.STUDENTS_DB, JSON.stringify(students));
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_CANDIDATE_ID, candidateRecord.id);
+    broadcastSync('STUDENT_REGISTERED', candidateRecord);
   }
 
-  return student;
+  return candidateRecord;
 }
 
-export function resetStudentClearance(studentId: string): StudentClearanceRecord {
-  const database = initializeLedger();
-  const defaultRecord = SEED_DATABASE[studentId] || SEED_DATABASE['300622032480'];
-  const freshCopy: StudentClearanceRecord = JSON.parse(JSON.stringify(defaultRecord));
-  freshCopy.updatedAt = new Date().toISOString();
-  database[studentId] = freshCopy;
-
-  const storage = getStorage();
-  if (storage) {
-    storage.setItem(STORAGE_KEY_MASTER, JSON.stringify(database));
-    const auditLogs = getAuditLogs();
-    const auditEntry: AuditLogEntry = {
-      id: `AUD-RST-${Date.now()}`,
-      timestamp: freshCopy.updatedAt,
-      studentId,
-      departmentCode: 'FINANCE',
-      officerName: 'System Administrator',
-      action: 'RESET',
-      remarks: 'Clearance progress reset to baseline state.',
-      signatureId: `BCUC-SYS-RESET-${studentId}`
+export function updateCandidateDesk(
+  candidateId: string,
+  deskKey: 'finance' | 'academic' | 'affairs',
+  status: 'PENDING' | 'APPROVED' | 'HELD',
+  officer: string,
+  remarks: string
+): void {
+  const students = getStoredStudents();
+  const index = students.findIndex((s) => s.id === candidateId || s.indexNumber === candidateId);
+  if (index >= 0) {
+    students[index].desks[deskKey] = {
+      status,
+      officer,
+      department:
+        deskKey === 'finance'
+          ? 'Finance & Accounts'
+          : deskKey === 'academic'
+          ? 'Academic Registry'
+          : 'Student Affairs',
+      remarks,
+      updatedAt: new Date().toISOString(),
     };
-    auditLogs.unshift(auditEntry);
-    storage.setItem(STORAGE_KEY_AUDIT, JSON.stringify(auditLogs.slice(0, 100)));
-
-    broadcastUpdate({
-      type: 'RECORD_RESET',
-      studentId,
-      updatedRecord: freshCopy,
-      auditEntry
-    });
-  }
-
-  return freshCopy;
-}
-
-function broadcastUpdate(payload: ClearanceSyncPayload): void {
-  if (typeof window === 'undefined') return;
-  if ('BroadcastChannel' in window) {
-    try {
-      const channel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
-      channel.postMessage(payload);
-      channel.close();
-    } catch {}
-  }
-  window.dispatchEvent(new CustomEvent('bcuc_exitflow_local_sync', { detail: payload }));
-}
-
-export function subscribeToClearanceUpdates(
-  callback: (payload: ClearanceSyncPayload) => void
-): () => void {
-  if (typeof window === 'undefined') return () => {};
-
-  let channel: BroadcastChannel | null = null;
-  if ('BroadcastChannel' in window) {
-    channel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
-    channel.onmessage = (event: MessageEvent<ClearanceSyncPayload>) => {
-      if (event.data && event.data.studentId) callback(event.data);
-    };
-  }
-
-  const handleCustomEvent = (e: Event) => {
-    const customEvt = e as CustomEvent<ClearanceSyncPayload>;
-    if (customEvt.detail) callback(customEvt.detail);
-  };
-
-  const handleStorageEvent = (e: StorageEvent) => {
-    if (e.key === STORAGE_KEY_MASTER && e.newValue) {
-      const records = JSON.parse(e.newValue);
-      const student = records['300622032480'];
-      if (student) {
-        callback({
-          type: 'CLEARANCE_UPDATED',
-          studentId: student.indexNumber,
-          updatedRecord: student,
-          auditEntry: {
-            id: `SYNC-${Date.now()}`,
-            timestamp: new Date().toISOString(),
-            studentId: student.indexNumber,
-            departmentCode: 'FINANCE',
-            officerName: 'Storage Sync',
-            action: 'APPROVED',
-            remarks: 'Storage event sync',
-            signatureId: 'SYNC'
-          }
-        });
-      }
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(STORAGE_KEYS.STUDENTS_DB, JSON.stringify(students));
+      broadcastSync('CLEARANCE_STAGE_COMMITTED', { candidateId, deskKey, status, officer });
     }
-  };
-
-  window.addEventListener('bcuc_exitflow_local_sync', handleCustomEvent);
-  window.addEventListener('storage', handleStorageEvent);
-
-  return () => {
-    if (channel) channel.close();
-    window.removeEventListener('bcuc_exitflow_local_sync', handleCustomEvent);
-    window.removeEventListener('storage', handleStorageEvent);
-  };
+  }
 }
 
-export function calculateSetIntersection(
-  candidateSkills: string[],
-  requiredSkills: string[]
-): {
-  intersection: string[];
-  difference: string[];
-  percentage: number;
-} {
-  const normCandidate = new Set(candidateSkills.map((s) => s.trim().toLowerCase()));
-  const intersection: string[] = [];
-  const difference: string[] = [];
+export function resetTestEnvironment(): void {
+  if (typeof window !== 'undefined') {
+    localStorage.removeItem(STORAGE_KEYS.STUDENTS_DB);
+    localStorage.removeItem(STORAGE_KEYS.ACTIVE_CANDIDATE_ID);
+    localStorage.setItem(STORAGE_KEYS.STUDENTS_DB, JSON.stringify(PRE_ENROLLED_STUDENTS));
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_CANDIDATE_ID, PRE_ENROLLED_STUDENTS[0].id);
+    broadcastSync('ENVIRONMENT_RESET', {});
+  }
+}
 
-  requiredSkills.forEach((skill) => {
-    if (normCandidate.has(skill.trim().toLowerCase())) {
-      intersection.push(skill);
-    } else {
-      difference.push(skill);
+function broadcastSync(type: string, payload: any) {
+  try {
+    if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+      const bc = new BroadcastChannel('bcuc_exitflow_sync');
+      bc.postMessage({ type, payload });
+      bc.close();
     }
-  });
-
-  const percentage =
-    requiredSkills.length === 0
-      ? 100
-      : Math.round((intersection.length / requiredSkills.length) * 100);
-
-  return { intersection, difference, percentage };
+  } catch (e) {}
 }
