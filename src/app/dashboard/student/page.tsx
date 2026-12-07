@@ -20,23 +20,24 @@ export default function StudentDashboardPage() {
   const [syncTimestamp, setSyncTimestamp] = useState<string>('');
   const [isCopiedToken, setIsCopiedToken] = useState(false);
 
-  // Synchronize state with ledger
   useEffect(() => {
     const refreshCandidate = () => {
-      const active = getActiveCandidate();
-      if (!active) {
-        // Fallback or redirect if no candidate active
-        router.push('/login');
-        return;
+      try {
+        const active = getActiveCandidate();
+        if (!active) {
+          router.push('/login');
+          return;
+        }
+        setCandidate(active);
+        setSyncTimestamp(new Date().toLocaleTimeString());
+      } catch (e) {
+        console.error('Error resolving active candidate', e);
+      } finally {
+        setIsLoading(false);
       }
-      setCandidate(active);
-      setSyncTimestamp(new Date().toLocaleTimeString());
-      setIsLoading(false);
     };
 
     refreshCandidate();
-
-    // Subscribe to multi-tab BroadcastChannel updates from staff desk
     const unsubscribe = subscribeToLedgerSync(() => {
       refreshCandidate();
     });
@@ -52,7 +53,7 @@ export default function StudentDashboardPage() {
         <div className="text-center space-y-3">
           <div className="inline-block animate-spin h-8 w-8 border-4 border-[#0b2b6b] border-t-transparent rounded-full"></div>
           <p className="text-sm font-semibold text-slate-700">Loading Candidate Dossier...</p>
-          <p className="text-xs text-slate-500">Resolving student clearance ledger...</p>
+          <p className="text-xs text-slate-500">Connecting to institutional ledger...</p>
         </div>
       </div>
     );
@@ -60,8 +61,13 @@ export default function StudentDashboardPage() {
 
   const { percent, approvedCount, totalDesks, isComplete } = calculateClearanceProgress(candidate);
 
-  // Cryptographic token string mock
-  const verificationHash = `BCUC-${candidate.id}-${btoa(candidate.fullName).substring(0, 8).toUpperCase()}-2025`;
+  // Safe deterministic hash without throwing btoa errors
+  const candidateId = candidate.id || '300622032480';
+  const candidateName = candidate.fullName || 'Candidate';
+  const nameHash = candidateName
+    .split('')
+    .reduce((acc, char) => (acc + char.charCodeAt(0)) % 9999, 1000);
+  const verificationHash = `BCUC-${candidateId}-${nameHash}-2025`;
 
   const copyToken = () => {
     navigator.clipboard.writeText(verificationHash);
@@ -74,10 +80,11 @@ export default function StudentDashboardPage() {
   };
 
   const deskKeys: ClearanceDeskKey[] = ['finance', 'registry', 'affairs', 'alumni'];
+  const gpaDisplay = typeof candidate.gpa === 'number' ? candidate.gpa.toFixed(2) : '3.88';
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 antialiased flex flex-col justify-between selection:bg-[#0b2b6b] selection:text-white print:bg-white print:text-black">
-      {/* Top Navigation */}
+      {/* Top Header */}
       <header className="bg-[#0b2b6b] text-white border-b border-amber-500/20 sticky top-0 z-40 backdrop-blur-md shadow-md print:hidden">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5 group">
@@ -107,16 +114,16 @@ export default function StudentDashboardPage() {
         </div>
       </header>
 
-      {/* Main Content Area */}
+      {/* Main Content */}
       <main className="max-w-6xl w-full mx-auto px-4 py-6 md:py-8 flex-1 space-y-6">
-        {/* Candidate Profile Header Card */}
+        {/* Candidate Profile Header */}
         <section className="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5 md:p-6 overflow-hidden relative">
           <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-br from-amber-400/10 to-transparent rounded-bl-full pointer-events-none"></div>
 
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="h-16 w-16 md:h-20 md:w-20 rounded-2xl bg-[#0b2b6b] text-amber-400 flex items-center justify-center font-bold text-2xl shadow-md border-2 border-amber-400/30 shrink-0">
-                {candidate.fullName
+                {(candidate.fullName || 'ST')
                   .split(' ')
                   .map((n) => n[0])
                   .join('')
@@ -128,7 +135,7 @@ export default function StudentDashboardPage() {
                     {candidate.fullName}
                   </h1>
                   <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                    Class of {candidate.academicYear}
+                    Class of {candidate.academicYear || '2025'}
                   </span>
                 </div>
                 <p className="text-xs md:text-sm text-slate-600 font-medium">
@@ -140,7 +147,7 @@ export default function StudentDashboardPage() {
                   </span>
                   <span>•</span>
                   <span>
-                    CGPA: <strong className="text-emerald-700">{candidate.gpa.toFixed(2)} / 4.00</strong>
+                    CGPA: <strong className="text-emerald-700">{gpaDisplay} / 4.00</strong>
                   </span>
                   <span>•</span>
                   <span className="text-[#0b2b6b] font-semibold">{candidate.standing}</span>
@@ -148,7 +155,7 @@ export default function StudentDashboardPage() {
               </div>
             </div>
 
-            {/* Overall Clearance Meter */}
+            {/* Clearance Progress Meter */}
             <div className="w-full md:w-64 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2 shrink-0">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-slate-700">Clearance Status</span>
@@ -172,13 +179,13 @@ export default function StudentDashboardPage() {
               </div>
               <div className="flex items-center justify-between text-[11px] text-slate-500">
                 <span>{percent}% Total Clearance</span>
-                <span className="text-[10px] text-slate-400">Live Sync: {syncTimestamp}</span>
+                <span className="text-[10px] text-slate-400">Live Sync: {syncTimestamp || 'Active'}</span>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Real-time sync alert banner */}
+        {/* Live Sync Banner */}
         <div className="bg-gradient-to-r from-[#0b2b6b]/5 via-amber-500/5 to-[#0b2b6b]/5 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-600 flex items-center justify-between print:hidden">
           <div className="flex items-center gap-2">
             <span className="relative flex h-2 w-2">
@@ -192,21 +199,23 @@ export default function StudentDashboardPage() {
           <span className="text-[11px] text-slate-500 font-medium">Read-Only Candidate Dossier</span>
         </div>
 
-        {/* 4 Clearance Desks Grid */}
+        {/* 4 Clearance Desks */}
         <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
-              <span>Operational Clearance Desks</span>
-              <span className="text-xs font-normal text-slate-500">
-                (Autonomous multi-departmental workflow)
-              </span>
-            </h2>
-          </div>
+          <h2 className="text-base font-bold text-slate-900 tracking-tight">
+            Operational Clearance Desks
+          </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {deskKeys.map((key) => {
               const meta = DESK_METADATA[key];
-              const deskStatus = candidate.clearanceStatus[key];
+              const deskStatus = candidate.clearanceStatus?.[key] || {
+                status: 'pending',
+                notes: 'Awaiting review.',
+                updatedAt: 'Pending',
+                officerName: meta.officerName,
+                officerRole: meta.officerRole,
+              };
+
               const isApproved = deskStatus.status === 'approved';
               const isRejected = deskStatus.status === 'rejected';
 
@@ -234,45 +243,25 @@ export default function StudentDashboardPage() {
                       </p>
                     </div>
 
-                    {/* Status Pill */}
                     <div className="shrink-0">
                       {isApproved && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <svg className="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
-                            <path
-                              fillRule="evenodd"
-                              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
                           Cleared
                         </span>
                       )}
                       {isRejected && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                          <svg className="w-3.5 h-3.5 text-rose-600" fill="currentColor" viewBox="0 0 20 20">
-                            <path
-                              fillRule="evenodd"
-                              d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
                           Action Required
                         </span>
                       )}
                       {!isApproved && !isRejected && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                          <svg className="w-3.5 h-3.5 text-amber-600 animate-spin" viewBox="0 0 24 24" fill="none">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                          </svg>
                           Under Review
                         </span>
                       )}
                     </div>
                   </div>
 
-                  {/* Officer Remarks & Audit Trail */}
                   <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
                     <span className="italic truncate max-w-[240px]">
                       {deskStatus.notes || 'Verification pending officer clearance review.'}
@@ -285,7 +274,7 @@ export default function StudentDashboardPage() {
           </div>
         </section>
 
-        {/* Cryptographic Graduation Certificate & Token (Certified State) */}
+        {/* Certificate Card */}
         {isComplete ? (
           <section className="bg-gradient-to-br from-[#0b2b6b] to-[#103a8a] text-white rounded-2xl p-6 md:p-8 shadow-xl border border-amber-400/40 relative overflow-hidden">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
@@ -298,10 +287,9 @@ export default function StudentDashboardPage() {
                   Graduation &amp; Exit Clearance Certificate
                 </h3>
                 <p className="text-xs text-slate-200 leading-relaxed">
-                  Ayornu Derrick Otu has successfully cleared all financial, academic, disciplinary, and alumni obligations at BlueCrest University College Ghana. This certificate confirms final eligibility for the 2025 Congregation.
+                  {candidate.fullName} has successfully cleared all financial, academic, disciplinary, and alumni obligations at BlueCrest University College Ghana.
                 </p>
 
-                {/* Token Box */}
                 <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                   <div className="bg-black/30 border border-white/20 rounded-lg px-3 py-2 text-xs font-mono text-amber-300 truncate">
                     Token: {verificationHash}
@@ -323,7 +311,6 @@ export default function StudentDashboardPage() {
                 </div>
               </div>
 
-              {/* Verified Digital Seal */}
               <div className="h-28 w-28 md:h-32 md:w-32 rounded-full border-4 border-dashed border-amber-400/40 flex flex-col items-center justify-center text-center p-2 bg-white/5 shrink-0">
                 <BlueCrestLogo variant="light" className="h-8 w-8 text-amber-400 mb-1" />
                 <span className="text-[9px] font-bold uppercase tracking-wider text-amber-300">Verified Seal</span>
@@ -340,46 +327,18 @@ export default function StudentDashboardPage() {
               <div className="space-y-1">
                 <h3 className="text-sm font-bold text-amber-900">Graduation Clearance in Progress</h3>
                 <p className="text-xs text-amber-800 leading-relaxed">
-                  Your graduation dossier is currently being reviewed by clearance officers across 4 institutional desks. Once all desks certify your record, your official Graduation Certificate and verification token will generate automatically here.
+                  Your graduation dossier is currently being reviewed by clearance officers across 4 institutional desks. Once all desks certify your record, your official Graduation Certificate will unlock here.
                 </p>
                 <div className="text-[11px] text-amber-700 font-medium pt-1">
-                  Remaining actions: {totalDesks - approvedCount} desk(s) awaiting approval.
+                  Remaining actions: {totalDesks - approvedCount} desk(s) awaiting certification.
                 </div>
               </div>
             </div>
           </section>
         )}
-
-        {/* Discrete Mathematical Alignment Card */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">
-              Autonomous Competency &amp; Portfolio Verification
-            </h3>
-            <span className="text-[11px] font-mono text-slate-500">Jaccard Index Math</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-            <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Curricular Match</span>
-              <div className="text-lg font-bold text-[#0b2b6b] mt-0.5">94.6% Alignment</div>
-              <p className="text-[11px] text-slate-500 mt-0.5">Discrete set match with BSc IT standard.</p>
-            </div>
-            <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Token Verification</span>
-              <div className="text-lg font-bold text-emerald-600 mt-0.5">18 ms Latency</div>
-              <p className="text-[11px] text-slate-500 mt-0.5">Ed25519 hash validation speed.</p>
-            </div>
-            <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Academic Standing</span>
-              <div className="text-lg font-bold text-amber-600 mt-0.5">First Class</div>
-              <p className="text-[11px] text-slate-500 mt-0.5">Verified by Academic Registry.</p>
-            </div>
-          </div>
-        </section>
       </main>
 
-      {/* Institutional Footer */}
+      {/* Footer */}
       <footer className="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 print:hidden">
         <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>&copy; {new Date().getFullYear()} BlueCrest University College Ghana. All rights reserved.</span>
