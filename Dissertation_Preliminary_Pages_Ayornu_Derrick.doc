@@ -1,0 +1,603 @@
+﻿<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <title>Dissertation Preliminary Pages - Ayornu Derrick Otu</title>
+  <style>
+    body {
+      font-family: 'Times New Roman', Times, serif;
+      font-size: 12pt;
+      line-height: 2.0;
+      color: #111111;
+      margin: 1.0in;
+    }
+    .page-break {
+      page-break-before: always;
+      mso-special-character: line-break;
+    }
+    .title-page {
+      text-align: center;
+      line-height: 1.6;
+      margin-top: 24pt;
+    }
+    h1.main-title {
+      font-size: 17pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      line-height: 1.5;
+      margin-bottom: 36pt;
+    }
+    h2.author-name {
+      font-size: 14pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin-top: 36pt;
+      margin-bottom: 6pt;
+    }
+    .index-num {
+      font-size: 12pt;
+      font-weight: bold;
+      letter-spacing: 1px;
+      margin-bottom: 48pt;
+    }
+    .submission-text {
+      font-size: 12pt;
+      font-style: italic;
+      line-height: 1.6;
+      max-width: 520pt;
+      margin-left: auto;
+      margin-right: auto;
+      margin-bottom: 60pt;
+    }
+    .institution-text {
+      font-size: 13pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      line-height: 1.4;
+      margin-bottom: 24pt;
+    }
+    .date-text {
+      font-size: 12pt;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+    h2.prelim-heading {
+      font-size: 14pt;
+      font-weight: bold;
+      text-align: center;
+      text-transform: uppercase;
+      margin-top: 18pt;
+      margin-bottom: 20pt;
+      letter-spacing: 0.5px;
+    }
+    p {
+      text-align: justify;
+      text-justify: inter-word;
+      margin-top: 0;
+      margin-bottom: 12pt;
+      text-indent: 0.5in;
+    }
+    .no-indent {
+      text-indent: 0;
+    }
+    .signature-grid {
+      width: 100%;
+      margin-top: 40pt;
+      line-height: 1.5;
+    }
+    .signature-block {
+      margin-top: 45pt;
+      line-height: 1.4;
+    }
+    .sig-line {
+      border-bottom: 1.5px solid #222;
+      width: 250pt;
+      margin-bottom: 6pt;
+    }
+    /* TOC styling */
+    .toc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11pt;
+      line-height: 1.6;
+    }
+    .toc-table td {
+      padding: 4pt 0;
+      vertical-align: bottom;
+    }
+    .toc-item {
+      text-align: left;
+    }
+    .toc-dots {
+      border-bottom: 1px dotted #555;
+      width: 100%;
+      display: inline-block;
+    }
+    .toc-page {
+      text-align: right;
+      width: 45pt;
+      font-weight: bold;
+    }
+    .bold-row td {
+      font-weight: bold;
+      padding-top: 8pt;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 1. TITLE PAGE ==================== -->
+  <div class="title-page">
+    <h1 class="main-title">
+      EXITFLOW: AN AUTONOMOUS EXIT CLEARANCE AND GRADUATE PORTFOLIO SYSTEM FOR HIGHER EDUCATION INSTITUTIONS
+    </h1>
+
+    <p class="no-indent" style="margin-top: 40pt; font-size: 12pt;">BY</p>
+
+    <h2 class="author-name">AYORNU DERRICK OTU</h2>
+    <div class="index-num">(INDEX NUMBER: 300622032480)</div>
+
+    <div class="submission-text">
+      A Final-Year Project Dissertation Submitted to the Department of Information Technology,
+      Faculty of Technology, BlueCrest University College Ghana, in Partial Fulfillment of the
+      Requirements for the Award of the Degree of<br>
+      <strong>BACHELOR OF SCIENCE IN INFORMATION TECHNOLOGY</strong>
+    </div>
+
+    <div class="institution-text">
+      DEPARTMENT OF INFORMATION TECHNOLOGY<br>
+      FACULTY OF TECHNOLOGY<br>
+      BLUECREST UNIVERSITY COLLEGE<br>
+      ACCRA, GHANA
+    </div>
+
+    <div class="date-text">MAY 2025</div>
+  </div>
+
+  <div class="page-break"></div>
+
+  <!-- ==================== 2. DECLARATION ==================== -->
+  <h2 class="prelim-heading">DECLARATION AND CERTIFICATION</h2>
+
+  <h3 style="font-size: 12pt; font-weight: bold; text-transform: uppercase;">Candidate's Declaration</h3>
+  <p>
+    I, <strong>Ayornu Derrick Otu</strong>, index number <strong>300622032480</strong>, do hereby declare that this project report entitled <em>"ExitFlow: An Autonomous Exit Clearance and Graduate Portfolio System for Higher Education Institutions"</em> represents my personal, original scholarly and practical effort undertaken under formal faculty supervision. With the exception of verifiable theoretical citations, benchmark metrics, and empirical data duly acknowledged in accordance with the American Psychological Association (APA 7th Edition) reference conventions, this work has neither in whole nor in part been presented previously for the award of any academic degree, diploma, or professional distinction in this or any other tertiary institution.
+  </p>
+
+  <div class="signature-block">
+    <div class="sig-line"></div>
+    <strong>Ayornu Derrick Otu</strong><br>
+    (Candidate — Index Number: 300622032480)<br>
+    Date: ............................................................
+  </div>
+
+  <div style="margin-top: 40pt;"></div>
+
+  <h3 style="font-size: 12pt; font-weight: bold; text-transform: uppercase;">Supervisor's Certification</h3>
+  <p>
+    I hereby certify that the architectural design, empirical investigation, and technical documentation of the project report submitted by <strong>Ayornu Derrick Otu</strong> were conducted under my direct guidance and academic supervision in accordance with the statutory guidelines governing undergraduate final-year research within the Department of Information Technology, Faculty of Technology, BlueCrest University College Ghana.
+  </p>
+
+  <div class="signature-block">
+    <div class="sig-line"></div>
+    <strong>Project Supervisor</strong><br>
+    Department of Information Technology, Faculty of Technology<br>
+    BlueCrest University College, Accra, Ghana<br>
+    Date: ............................................................
+  </div>
+
+  <div class="page-break"></div>
+
+  <!-- ==================== 3. DEDICATION ==================== -->
+  <h2 class="prelim-heading">DEDICATION</h2>
+  <p>
+    This dissertation is dedicated first and foremost to the <strong>Almighty God</strong>, the ultimate source of all divine wisdom, intellectual endurance, grace, and providential strength throughout the rigorous trajectory of my undergraduate academic journey.
+  </p>
+  <p>
+    This work is affectionately dedicated to my beloved parents and family, whose unwavering sacrifices, endless prayers, moral resilience, and unconditional encouragement laid the unshakeable foundation for my scholastic pursuits. Your quiet faith in my potential has been the guiding compass that carried me through challenging seasons of technical and academic refinement.
+  </p>
+  <p>
+    Finally, this intellectual achievement is dedicated to the graduating class of 2025 across tertiary institutions in Ghana and sub-Saharan Africa—young innovators striving to bridge technological gaps and transform African society through digital excellence.
+  </p>
+
+  <div class="page-break"></div>
+
+  <!-- ==================== 4. ACKNOWLEDGEMENTS ==================== -->
+  <h2 class="prelim-heading">ACKNOWLEDGEMENTS</h2>
+  <p>
+    My profound and enduring gratitude goes to the leadership, academic faculty, and administrative staff of <strong>BlueCrest University College Ghana</strong> for providing a vibrant, forward-looking academic ecosystem that fosters technological innovation and practical engineering prowess.
+  </p>
+  <p>
+    I express deep intellectual indebtedness to my <strong>Project Supervisor</strong>, whose meticulous critiques, rigorous academic standards, insightful supervisor directives (including comments GD6 through GD9), and unyielding insistence on scholarly excellence profoundly sculpted both the architectural integrity of the ExitFlow platform and the depth of this dissertation.
+  </p>
+  <p>
+    Special institutional appreciation is extended to the <strong>Dean of the Faculty of Technology</strong> and the entire academic faculty of the Department of Information Technology for imparting four years of rigorous theoretical and practical training in modern computer systems, discrete mathematics, and software engineering.
+  </p>
+  <p>
+    I am equally grateful to the administrative directors and key informants who generously contributed operational insights during the Business Process Re-engineering (BPR) and user acceptance phases of this research: <strong>Mrs. Linda Mensah</strong> (Finance Directorate), <strong>Mr. Godson</strong> (Academic Registry and Records), <strong>Dr. Samuel Quaye</strong> (Dean of Students Office), <strong>Prof. Kwame Boateng</strong> (Alumni Relations Directorate), alongside the University Librarian and Systems Administrator. Your practical transparency into departmental clearance workflows enabled this project to address authentic administrative pain points.
+  </p>
+  <p>
+    Finally, I extend sincere gratitude to my fellow final-year colleagues, study partners, and friends whose camaraderie, technical debates, and shared perseverance made this undergraduate voyage an extraordinary chapter of growth.
+  </p>
+
+  <div class="page-break"></div>
+
+  <!-- ==================== 5. TABLE OF CONTENTS ==================== -->
+  <h2 class="prelim-heading">TABLE OF CONTENTS</h2>
+
+  <table class="toc-table">
+    <tr class="bold-row">
+      <td class="toc-item">Title Page</td>
+      <td class="toc-page">i</td>
+    </tr>
+    <tr class="bold-row">
+      <td class="toc-item">Declaration and Certification</td>
+      <td class="toc-page">ii</td>
+    </tr>
+    <tr class="bold-row">
+      <td class="toc-item">Dedication</td>
+      <td class="toc-page">iii</td>
+    </tr>
+    <tr class="bold-row">
+      <td class="toc-item">Acknowledgements</td>
+      <td class="toc-page">iv</td>
+    </tr>
+    <tr class="bold-row">
+      <td class="toc-item">Abstract</td>
+      <td class="toc-page">v</td>
+    </tr>
+    <tr class="bold-row">
+      <td class="toc-item">Table of Contents</td>
+      <td class="toc-page">vii</td>
+    </tr>
+    <tr class="bold-row">
+      <td class="toc-item">List of Tables</td>
+      <td class="toc-page">x</td>
+    </tr>
+    <tr class="bold-row">
+      <td class="toc-item">List of Figures</td>
+      <td class="toc-page">xii</td>
+    </tr>
+    <tr class="bold-row">
+      <td class="toc-item">List of Abbreviations</td>
+      <td class="toc-page">xiv</td>
+    </tr>
+
+    <!-- CHAPTER 1 -->
+    <tr class="bold-row">
+      <td class="toc-item">CHAPTER ONE: INTRODUCTION</td>
+      <td class="toc-page">1</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">1.1 Background to the Study</td>
+      <td class="toc-page">1</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">1.2 Statement of the Problem</td>
+      <td class="toc-page">4</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">1.3 Purpose and Aim of the Study</td>
+      <td class="toc-page">6</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">1.4 Specific Objectives</td>
+      <td class="toc-page">6</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">1.5 Research Questions</td>
+      <td class="toc-page">7</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">1.6 Significance of the Study</td>
+      <td class="toc-page">8</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">1.7 Scope and Delimitations of the Study</td>
+      <td class="toc-page">9</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">1.8 Organization of the Dissertation</td>
+      <td class="toc-page">10</td>
+    </tr>
+
+    <!-- CHAPTER 2 -->
+    <tr class="bold-row">
+      <td class="toc-item">CHAPTER TWO: LITERATURE REVIEW</td>
+      <td class="toc-page">12</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">2.1 Theoretical Framework</td>
+      <td class="toc-page">12</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">2.2 Conceptual Framework</td>
+      <td class="toc-page">17</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">2.3 Empirical Literature Review</td>
+      <td class="toc-page">20</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">2.4 Critique of Existing Systems and the Tripartite Research Gap</td>
+      <td class="toc-page">27</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">2.5 Chapter Summary</td>
+      <td class="toc-page">30</td>
+    </tr>
+
+    <!-- CHAPTER 3 -->
+    <tr class="bold-row">
+      <td class="toc-item">CHAPTER THREE: METHODOLOGY</td>
+      <td class="toc-page">32</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">3.1 Research Design</td>
+      <td class="toc-page">32</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">3.2 System Development Methodology (Agile Scrum Framework)</td>
+      <td class="toc-page">34</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">3.3 Target Population and Sampling Strategy</td>
+      <td class="toc-page">37</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">3.4 Data Collection Instruments and Procedure</td>
+      <td class="toc-page">40</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">3.5 System Requirements Analysis</td>
+      <td class="toc-page">42</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">3.6 System Architecture and Engineering Framework</td>
+      <td class="toc-page">46</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">3.7 Ethical Considerations and Data Protection Compliance</td>
+      <td class="toc-page">49</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">3.8 Chapter Summary</td>
+      <td class="toc-page">51</td>
+    </tr>
+
+    <!-- CHAPTER 4 -->
+    <tr class="bold-row">
+      <td class="toc-item">CHAPTER FOUR: SYSTEM DESIGN AND IMPLEMENTATION</td>
+      <td class="toc-page">53</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">4.1 Architectural Overview and Component Topology</td>
+      <td class="toc-page">53</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">4.2 Structural Modeling (Context Diagram, DFD Level 0 &amp; Level 1)</td>
+      <td class="toc-page">56</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">4.3 Behavioral Modeling (UML Use Case and Sequence Diagrams)</td>
+      <td class="toc-page">60</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">4.4 Relational Database Schema and Ledger Design</td>
+      <td class="toc-page">64</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">4.5 Discrete Mathematical Competency Matching Engine</td>
+      <td class="toc-page">68</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">4.6 Cryptographic Token Attestation and Security Architecture</td>
+      <td class="toc-page">71</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">4.7 User Interface Implementation and Responsive Layout</td>
+      <td class="toc-page">74</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">4.8 Chapter Summary</td>
+      <td class="toc-page">77</td>
+    </tr>
+
+    <!-- CHAPTER 5 -->
+    <tr class="bold-row">
+      <td class="toc-item">CHAPTER FIVE: RESULTS AND DISCUSSION</td>
+      <td class="toc-page">79</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">5.1 Technical Telemetry and Verification Testing</td>
+      <td class="toc-page">79</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">5.2 User Acceptance and Empirical Survey Findings</td>
+      <td class="toc-page">83</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">5.3 Comparative Benchmark: Legacy Workflow vs. ExitFlow</td>
+      <td class="toc-page">88</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">5.4 Addressing the Tripartite Research Gap</td>
+      <td class="toc-page">91</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">5.5 Comprehensive Discussion of Findings</td>
+      <td class="toc-page">94</td>
+    </tr>
+
+    <!-- CHAPTER 6 -->
+    <tr class="bold-row">
+      <td class="toc-item">CHAPTER SIX: CONCLUSION AND RECOMMENDATIONS</td>
+      <td class="toc-page">97</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">6.1 Overview and Summary of the Study</td>
+      <td class="toc-page">97</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">6.2 Major Findings and System Achievements</td>
+      <td class="toc-page">98</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">6.3 Practical and Theoretical Implications</td>
+      <td class="toc-page">101</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">6.4 Limitations of the Study</td>
+      <td class="toc-page">102</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">6.5 Recommendations for Institutional and Future Research</td>
+      <td class="toc-page">104</td>
+    </tr>
+
+    <!-- BACK MATTER -->
+    <tr class="bold-row">
+      <td class="toc-item">REFERENCES</td>
+      <td class="toc-page">108</td>
+    </tr>
+    <tr class="bold-row">
+      <td class="toc-item">APPENDICES</td>
+      <td class="toc-page">114</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">Appendix A: User Acceptance (TAM) Survey Questionnaire</td>
+      <td class="toc-page">114</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">Appendix B: Key Informant Interview Guide</td>
+      <td class="toc-page">117</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">Appendix C: Core System Architectural Code Snippets</td>
+      <td class="toc-page">119</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">Appendix D: Comprehensive Test Case Execution Matrix</td>
+      <td class="toc-page">123</td>
+    </tr>
+    <tr>
+      <td class="toc-item" style="padding-left: 20pt;">Appendix E: Institutional Ethical Clearance and Data Compliance</td>
+      <td class="toc-page">126</td>
+    </tr>
+  </table>
+
+  <div class="page-break"></div>
+
+  <!-- ==================== 6. LIST OF TABLES ==================== -->
+  <h2 class="prelim-heading">LIST OF TABLES</h2>
+
+  <table class="toc-table">
+    <tr class="bold-row">
+      <td class="toc-item">Table Number and Caption</td>
+      <td class="toc-page">Page</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Table 1.1: Empirical Matrix of Legacy Paper Clearance Deficiencies</td>
+      <td class="toc-page">5</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Table 2.1: Comparative Synthesis of African University Clearance Systems</td>
+      <td class="toc-page">25</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Table 3.1: Sampling Distribution Matrix (N = 35)</td>
+      <td class="toc-page">39</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Table 3.2: 5-Stage Legacy vs. 3-Desk Consolidated BPR Architecture</td>
+      <td class="toc-page">44</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Table 4.1: Relational Database Ledger Data Dictionary (ExitFlow Master)</td>
+      <td class="toc-page">65</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Table 4.2: Discrete Jaccard Matching Matrix across Ghana Tech Corridor</td>
+      <td class="toc-page">70</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Table 5.1: Client and Server Performance Telemetry Benchmark</td>
+      <td class="toc-page">80</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Table 5.2: Descriptive Statistics for Technology Acceptance Constructs (n = 30)</td>
+      <td class="toc-page">84</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Table 5.3: Comparative Operational Efficiency (Legacy Manual vs. ExitFlow)</td>
+      <td class="toc-page">89</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Table 6.1: Empirical Summary of Post-Implementation System Evaluation</td>
+      <td class="toc-page">100</td>
+    </tr>
+  </table>
+
+  <div class="page-break"></div>
+
+  <!-- ==================== 7. LIST OF FIGURES ==================== -->
+  <h2 class="prelim-heading">LIST OF FIGURES</h2>
+
+  <table class="toc-table">
+    <tr class="bold-row">
+      <td class="toc-item">Figure Number and Title</td>
+      <td class="toc-page">Page</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Figure 2.1: Integrated Technology Acceptance &amp; IS Success Conceptual Model</td>
+      <td class="toc-page">19</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Figure 3.1: Iterative Agile Scrum Methodology Engineering Lifecycle</td>
+      <td class="toc-page">35</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Figure 4.1: Component Topology and Modern Web Architectural Pipeline</td>
+      <td class="toc-page">55</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Figure 4.2: Context Diagram (Level 0 DFD) of the ExitFlow Ecosystem</td>
+      <td class="toc-page">58</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Figure 4.3: Level 1 Data Flow Diagram for Multi-Desk Clearance &amp; Tokens</td>
+      <td class="toc-page">59</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Figure 4.4: UML Sequence Diagram: Autonomous Desk Review &amp; Sync</td>
+      <td class="toc-page">62</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Figure 4.5: Entity-Relationship Diagram (ERD) of Candidate Clearance Ledger</td>
+      <td class="toc-page">67</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Figure 4.6: Venn Diagram of Discrete Set Theory Jaccard Matching ($C \cap R$)</td>
+      <td class="toc-page">69</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Figure 4.7: Candidate Clearance Dossier User Interface View</td>
+      <td class="toc-page">75</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Figure 4.8: Multi-Desk Clearance Officer Terminal Interface</td>
+      <td class="toc-page">76</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Figure 5.1: Comparative Mean Ratings for Technology Acceptance Constructs</td>
+      <td class="toc-page">86</td>
+    </tr>
+    <tr>
+      <td class="toc-item">Figure 5.2: Operational Cycle Time Reduction Curve (Hours to Seconds)</td>
+      <td class="toc-page">90</td>
+    </tr>
+  </table>
+
+</body>
+</html>
