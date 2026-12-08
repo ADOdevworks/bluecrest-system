@@ -18,7 +18,7 @@ export default function LoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'student' | 'staff'>('student');
-  const [staffDesk, setStaffDesk] = useState('finance');
+  const [staffDesk, setStaffDesk] = useState('registry');
 
   useEffect(() => {
     try { getStoredCandidates(); } catch (e) {}
@@ -72,8 +72,14 @@ export default function LoginPage() {
   const handleStaffLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+
+    // Persist authenticated desk so staff dashboard boots directly to this officer
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('bcuc_exitflow_active_staff_desk', staffDesk);
+    }
+
     setTimeout(() => {
-      router.push('/dashboard/staff');
+      router.push(`/dashboard/staff?desk=${staffDesk}`);
     }, 200);
   };
 
@@ -166,18 +172,21 @@ export default function LoginPage() {
               <form onSubmit={handleStaffLogin} className="space-y-3.5">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Assigned Clearance Desk
+                    Select Your Assigned Clearance Desk *
                   </label>
                   <select
                     value={staffDesk}
                     onChange={(e) => setStaffDesk(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b2b6b] bg-white"
+                    className="w-full px-3 py-2.5 text-xs font-semibold border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] bg-white"
                   >
-                    <option value="finance">Finance & Accounts (Mrs. Linda Mensah, CFO)</option>
-                    <option value="registry">Academic Registry (Mr. Godson)</option>
-                    <option value="affairs">Student Affairs (Dr. Samuel Quaye, Dean)</option>
-                    <option value="alumni">Alumni Relations & Careers (Prof. Kwame Boateng)</option>
+                    <option value="registry">📜 Academic Registry (Mr. Godson)</option>
+                    <option value="finance">💳 Finance & Accounts (Mrs. Linda Mensah, CFO)</option>
+                    <option value="affairs">🏛️ Student Affairs (Dr. Samuel Quaye, Dean)</option>
+                    <option value="alumni">🎓 Alumni Relations & Careers (Prof. Kwame Boateng)</option>
                   </select>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Authenticating will immediately load your department&apos;s specific workstation.
+                  </p>
                 </div>
 
                 <div>
@@ -196,7 +205,7 @@ export default function LoginPage() {
                   disabled={isLoading}
                   className="w-full py-2.5 bg-[#0b2b6b] hover:bg-blue-900 text-white font-bold text-xs rounded-lg shadow transition flex items-center justify-center gap-2"
                 >
-                  {isLoading ? <div className="w-4 h-4 border-2 border-white border-t-amber-400 rounded-full animate-spin" /> : 'Enter Staff Console'}
+                  {isLoading ? <div className="w-4 h-4 border-2 border-white border-t-amber-400 rounded-full animate-spin" /> : 'Enter Assigned Desk Console'}
                 </button>
               </form>
             )}

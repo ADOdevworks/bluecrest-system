@@ -12,7 +12,6 @@ import {
   updateCandidateClearance,
   subscribeToLedgerSync,
   calculateClearanceProgress,
-  sanitizeCandidate,
   resetLedgerToDefault,
 } from '@/lib/clearance-ledger';
 import {
@@ -31,7 +30,7 @@ export default function StaffDashboardPage() {
   const router = useRouter();
   const [candidates, setCandidates] = useState<StudentProfile[]>([]);
   const [selectedId, setSelectedId] = useState<string>('');
-  const [activeDesk, setActiveDesk] = useState<ClearanceDeskKey>('finance');
+  const [activeDesk, setActiveDesk] = useState<ClearanceDeskKey>('registry');
   const [remarks, setRemarks] = useState('');
   const [search, setSearch] = useState('');
   const [toast, setToast] = useState<string | null>(null);
@@ -66,14 +65,32 @@ export default function StaffDashboardPage() {
     }
   };
 
+  // Detect desk passed from login via query parameter or stored preference
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const deskParam = params.get('desk') as ClearanceDeskKey;
+      const storedDesk = localStorage.getItem('bcuc_exitflow_active_staff_desk') as ClearanceDeskKey;
+      const targetDesk = deskParam || storedDesk;
+
+      if (targetDesk && DESKS.includes(targetDesk)) {
+        setActiveDesk(targetDesk);
+      }
+    }
     loadData();
     const unsubscribe = subscribeToLedgerSync(() => loadData());
     return () => unsubscribe();
   }, []);
 
+  const handleDeskSwitch = (desk: ClearanceDeskKey) => {
+    setActiveDesk(desk);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('bcuc_exitflow_active_staff_desk', desk);
+    }
+  };
+
   const selected = candidates.find((c) => c.id === selectedId) || candidates[0] || null;
-  const deskMeta = DESK_METADATA[activeDesk] || DESK_METADATA.finance;
+  const deskMeta = DESK_METADATA[activeDesk] || DESK_METADATA.registry;
 
   const handleClearance = (status: 'approved' | 'rejected') => {
     if (!selected) return;
@@ -173,9 +190,9 @@ export default function StaffDashboardPage() {
             return (
               <button
                 key={key}
-                onClick={() => setActiveDesk(key)}
+                onClick={() => handleDeskSwitch(key)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
-                  active ? 'bg-[#0b2b6b] text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  active ? 'bg-[#0b2b6b] text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                 }`}
               >
                 <span>{meta.icon}</span>
