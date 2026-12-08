@@ -1,368 +1,303 @@
 ﻿'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import BlueCrestLogo from '@/components/BlueCrestLogo';
 import {
-  getStudentByIdOrEmail,
-  setActiveCandidateId,
-  resetToDefaultDatabase,
-  PRE_ENROLLED_STUDENTS,
-  DESK_METADATA,
-  ClearanceDeskKey,
+  getStoredCandidates,
+  setActiveCandidate,
+  StudentProfile,
+  DEFAULT_CANDIDATES,
 } from '@/lib/clearance-ledger';
 
 export default function LoginPage() {
   const router = useRouter();
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<'student' | 'staff'>('student');
 
-  const [activeTab, setActiveTab] = useState<'student' | 'officer'>('student');
-  const [studentIdentifier, setStudentIdentifier] = useState('');
-  const [studentError, setStudentError] = useState('');
-  const [isStudentSubmitting, setIsStudentSubmitting] = useState(false);
+  // Staff login states
+  const [staffRole, setStaffRole] = useState('finance');
+  const [staffPasscode, setStaffPasscode] = useState('');
 
-  const [selectedDesk, setSelectedDesk] = useState<ClearanceDeskKey>('finance');
-  const [officerPasscode, setOfficerPasscode] = useState('');
-  const [officerError, setOfficerError] = useState('');
-  const [isOfficerSubmitting, setIsOfficerSubmitting] = useState(false);
-
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
-  };
+  // Sanitize and ensure fresh ledger state on load
+  useEffect(() => {
+    try {
+      getStoredCandidates();
+    } catch (e) {
+      console.warn('ExitFlow: Storage initialized on login mount');
+    }
+  }, []);
 
   const handleStudentLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    setStudentError('');
-
-    const query = studentIdentifier.trim();
-    if (!query) {
-      setStudentError('Please enter your 12-digit Student ID or institutional email.');
-      return;
-    }
-
-    const isEmail = query.includes('@');
-    if (isEmail) {
-      if (!query.toLowerCase().endsWith('@bluecrest.edu.gh')) {
-        setStudentError('Invalid domain. Please enter your official @bluecrest.edu.gh email.');
-        return;
-      }
-    } else {
-      const cleanDigits = query.replace(/\D/g, '');
-      if (cleanDigits.length !== 12 || !(cleanDigits.startsWith('300') || cleanDigits.startsWith('400'))) {
-        setStudentError('Student ID must be exactly 12 digits starting with 300 or 400 (e.g., 300622032480).');
-        return;
-      }
-    }
-
-    setIsStudentSubmitting(true);
+    setErrorMessage(null);
+    setIsLoading(true);
 
     try {
-      const found = getStudentByIdOrEmail(query);
-      if (!found) {
-        setStudentError(
-          'No candidate record found matching these credentials. Please check your details or complete Initial Registration.'
-        );
-        setIsStudentSubmitting(false);
+      const cleanInput = identifier.trim().toLowerCase();
+      if (!cleanInput) {
+        setErrorMessage('Please enter your 12-digit Student ID or institutional email.');
+        setIsLoading(false);
         return;
       }
 
-      setActiveCandidateId(found.id);
-      showToast(`Welcome back, ${found.fullName}! Redirecting to candidate dossier...`);
+      const candidates = getStoredCandidates();
+      
+      // Match by 12-digit index or bluecrest email
+      let matched = candidates.find((c) => 
+        c.indexNumber.trim() === cleanInput ||
+        c.institutionalEmail.trim().toLowerCase() === cleanInput
+      );
+
+      // If not in storage yet, check default cohort
+      if (!matched) {
+        matched = DEFAULT_CANDIDATES.find((c) =>
+          c.indexNumber.trim() === cleanInput ||
+          c.institutionalEmail.trim().toLowerCase() === cleanInput
+        );
+      }
+
+      if (!matched) {
+        setErrorMessage(
+          'Identifier not recognized in Class of 2025 roster. Try index "300622032480" or click a demo student below.'
+        );
+        setIsLoading(false);
+        return;
+      }
+
+      // Set active candidate safely
+      setActiveCandidate(matched.id);
+      
+      // Smooth redirect
       setTimeout(() => {
         router.push('/dashboard/student');
-      }, 500);
-    } catch {
-      // Self-heal storage on any unexpected storage corruption
-      resetToDefaultDatabase();
-      setActiveCandidateId('300622032480');
-      showToast('Session healed. Opening default candidate dossier...');
-      setTimeout(() => {
-        router.push('/dashboard/student');
-      }, 500);
+      }, 300);
+
+    } catch (err: any) {
+      console.error('Login error:', err);
+      setErrorMessage('An unexpected error occurred during authentication. Please retry.');
+      setIsLoading(false);
     }
   };
 
-  const handleOfficerLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    setOfficerError('');
-
-    if (!officerPasscode.trim()) {
-      setOfficerError('Please enter your institutional staff authentication key.');
-      return;
-    }
-
-    setIsOfficerSubmitting(true);
-    showToast(`Authenticated as ${DESK_METADATA[selectedDesk].officerName}. Opening terminal...`);
+  const handleQuickDemoSelect = (candidate: StudentProfile) => {
+    setIdentifier(candidate.indexNumber);
+    setPassword('••••••••');
+    setActiveCandidate(candidate.id);
+    setErrorMessage(null);
+    setIsLoading(true);
     setTimeout(() => {
-      router.push(`/dashboard/staff?desk=${selectedDesk}`);
-    }, 500);
+      router.push('/dashboard/student');
+    }, 250);
   };
 
-  const handleQuickFillStudent = (studentId: string) => {
-    setStudentIdentifier(studentId);
-    setStudentError('');
-  };
-
-  const handleResetEnvironment = () => {
-    resetToDefaultDatabase();
-    showToast('Mock database successfully restored to default cohort.');
+  const handleStaffLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    // Institutional staff desk redirect
+    setTimeout(() => {
+      router.push('/dashboard/staff');
+    }, 300);
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-between text-slate-800 antialiased selection:bg-[#0b2b6b] selection:text-white">
-      {toastMessage && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-[#0b2b6b] text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border border-amber-400/30 flex items-center gap-2 animate-bounce">
-          <span className="h-2 w-2 rounded-full bg-emerald-400"></span>
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
+    <div className="min-h-screen bg-slate-100 flex flex-col justify-between text-slate-900">
+      
       {/* Header */}
-      <header className="bg-[#0b2b6b] border-b border-amber-500/20 text-white sticky top-0 z-40 backdrop-blur-md shadow-md">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <BlueCrestLogo variant="light" className="h-7 w-7 shrink-0" />
-            <div className="flex flex-col">
-              <span className="font-bold tracking-tight text-sm text-amber-400 group-hover:text-amber-300 transition-colors">
-                ExitFlow
-              </span>
-              <span className="text-[10px] text-slate-300 tracking-wider uppercase font-medium">
-                BlueCrest University College
-              </span>
+      <header className="bg-[#0b2b6b] text-white py-4 px-6 shadow-md border-b border-blue-950">
+        <div className="max-w-6xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <BlueCrestLogo className="h-10 w-auto" />
+            <div className="border-l border-blue-800 pl-3">
+              <h1 className="text-base font-bold tracking-tight text-white leading-tight">ExitFlow Portal</h1>
+              <p className="text-xs text-blue-200 font-medium">BlueCrest University College Ghana</p>
             </div>
-          </Link>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleResetEnvironment}
-              type="button"
-              className="text-[11px] font-medium text-slate-300 hover:text-amber-400 px-2.5 py-1.5 rounded-md hover:bg-white/10 transition border border-transparent hover:border-amber-400/30"
-              title="Reset mock clearance ledger to default"
-            >
-              Reset Mock DB
-            </button>
-            <Link
-              href="/register"
-              className="text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-1.5 rounded-lg shadow-sm transition active:scale-95"
-            >
-              New Registration
-            </Link>
           </div>
+          <Link
+            href="/"
+            className="text-xs font-semibold text-blue-200 hover:text-white px-3 py-1.5 rounded bg-blue-900/60 border border-blue-800 transition"
+          >
+            ← Back to Home
+          </Link>
         </div>
       </header>
 
-      {/* Card */}
-      <main className="flex-1 flex items-center justify-center px-4 py-8 md:py-12">
-        <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200/80 overflow-hidden">
-          <div className="bg-gradient-to-r from-[#0b2b6b] via-[#103a8a] to-[#0b2b6b] p-6 text-white text-center">
-            <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-bold tracking-widest uppercase mb-2 border border-amber-400/30">
-              Identity &amp; Access Management
-            </span>
-            <h1 className="text-xl font-bold tracking-tight">Institutional Clearance Portal</h1>
-            <p className="text-xs text-slate-200 mt-1 max-w-xs mx-auto">
-              Sign in with your verified credentials to access graduation clearance or administrative desks.
+      {/* Main Authentication Card */}
+      <main className="flex-1 flex items-center justify-center p-4 py-8">
+        <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+          
+          {/* Institution Header Card */}
+          <div className="bg-slate-900 text-white p-6 text-center space-y-1">
+            <h2 className="text-xl font-black tracking-tight">Institutional Single Sign-On</h2>
+            <p className="text-xs text-slate-300">
+              Clearance Ledger & Graduate Portfolio Access
             </p>
           </div>
 
-          <div className="grid grid-cols-2 bg-slate-100 p-1 border-b border-slate-200 text-xs font-semibold">
+          {/* Role Switcher Tabs */}
+          <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50 text-xs font-bold">
             <button
               type="button"
-              onClick={() => {
-                setActiveTab('student');
-                setStudentError('');
-              }}
-              className={`py-2.5 text-center rounded-xl transition ${
+              onClick={() => { setActiveTab('student'); setErrorMessage(null); }}
+              className={`py-3 transition ${
                 activeTab === 'student'
-                  ? 'bg-white text-[#0b2b6b] shadow-sm font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-[#0b2b6b] border-b-2 border-[#0b2b6b]'
+                  : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              Graduating Candidate
+              🎓 Graduating Student
             </button>
             <button
               type="button"
-              onClick={() => {
-                setActiveTab('officer');
-                setOfficerError('');
-              }}
-              className={`py-2.5 text-center rounded-xl transition ${
-                activeTab === 'officer'
-                  ? 'bg-white text-[#0b2b6b] shadow-sm font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
+              onClick={() => { setActiveTab('staff'); setErrorMessage(null); }}
+              className={`py-3 transition ${
+                activeTab === 'staff'
+                  ? 'bg-white text-[#0b2b6b] border-b-2 border-[#0b2b6b]'
+                  : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              Clearance Officer
+              🏛️ Faculty & Staff Desks
             </button>
           </div>
 
-          <div className="p-6">
-            {activeTab === 'student' && (
-              <form onSubmit={handleStudentLogin} className="space-y-4">
-                {studentError && (
-                  <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
-                    <svg className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" fill="currentColor" viewBox="0 0 20 20">
-                      <path
-                        fillRule="evenodd"
-                        d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                    <span>{studentError}</span>
-                  </div>
-                )}
+          <div className="p-6 space-y-5">
+            {errorMessage && (
+              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium leading-relaxed">
+                {errorMessage}
+              </div>
+            )}
 
+            {activeTab === 'student' ? (
+              <form onSubmit={handleStudentLogin} className="space-y-4">
                 <div>
-                  <label htmlFor="studentIdentifier" className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                    12-Digit Student ID or Official Email
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Student ID or University Email *
                   </label>
                   <input
-                    id="studentIdentifier"
                     type="text"
-                    value={studentIdentifier}
-                    onChange={(e) => setStudentIdentifier(e.target.value)}
-                    placeholder="300622032480 or student@bluecrest.edu.gh"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] focus:border-transparent transition"
-                    autoComplete="username"
+                    required
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder="e.g. 300622032480 or name@bluecrest.edu.gh"
+                    className="w-full px-3.5 py-2.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
                   />
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Accepts 12-digit roll number or your <code className="text-[#0b2b6b] font-mono">@bluecrest.edu.gh</code> address.
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Accepts 12-digit Student ID (300... / 400...) or @bluecrest.edu.gh email.
                   </p>
                 </div>
 
-                <div className="pt-1">
-                  <div className="text-[11px] font-semibold text-slate-600 mb-1.5 flex items-center justify-between">
-                    <span>Panellist Demo Cohort:</span>
-                    <span className="text-[10px] text-amber-600 font-bold uppercase">Click to Autofill</span>
-                  </div>
-                  <div className="grid grid-cols-1 gap-1.5">
-                    {PRE_ENROLLED_STUDENTS.map((st) => (
-                      <button
-                        key={st.id}
-                        type="button"
-                        onClick={() => handleQuickFillStudent(st.id)}
-                        className={`text-left px-2.5 py-1.5 rounded-md text-xs border transition flex items-center justify-between ${
-                          studentIdentifier === st.id
-                            ? 'bg-amber-50 border-amber-300 text-amber-900 font-semibold'
-                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                        }`}
-                      >
-                        <div className="truncate">
-                          <span className="font-mono font-bold text-[#0b2b6b]">{st.id}</span>
-                          <span className="text-slate-500 mx-1.5">•</span>
-                          <span>{st.fullName}</span>
-                        </div>
-                        <span className="text-[10px] uppercase font-bold text-slate-400 shrink-0 ml-1">
-                          {st.programme.split(' ')[1] || 'IT'}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Institutional Password
+                  </label>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter student portal password"
+                    className="w-full px-3.5 py-2.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
+                  />
                 </div>
 
                 <button
                   type="submit"
-                  disabled={isStudentSubmitting}
-                  className="w-full mt-2 bg-[#0b2b6b] hover:bg-[#103a8a] text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition shadow-md hover:shadow-lg active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2"
+                  disabled={isLoading}
+                  className="w-full py-3 bg-[#0b2b6b] hover:bg-blue-900 text-white font-bold text-xs rounded-lg shadow transition flex items-center justify-center gap-2"
                 >
-                  {isStudentSubmitting ? (
-                    <span>Verifying Credentials...</span>
+                  {isLoading ? (
+                    <div className="w-4 h-4 border-2 border-white border-t-amber-400 rounded-full animate-spin" />
                   ) : (
-                    <span>Access Candidate Dossier &rarr;</span>
+                    'Authenticate & Open ExitFlow Dossier'
                   )}
                 </button>
-
-                <div className="text-center pt-2 border-t border-slate-100">
-                  <p className="text-xs text-slate-600">
-                    Not yet enrolled in the clearance registry?{' '}
-                    <Link href="/register" className="font-semibold text-[#0b2b6b] hover:underline">
-                      Register Student Profile
-                    </Link>
-                  </p>
-                </div>
               </form>
-            )}
-
-            {activeTab === 'officer' && (
-              <form onSubmit={handleOfficerLogin} className="space-y-4">
-                {officerError && (
-                  <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
-                    <span>{officerError}</span>
-                  </div>
-                )}
-
+            ) : (
+              <form onSubmit={handleStaffLogin} className="space-y-4">
                 <div>
-                  <label htmlFor="deskSelector" className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                    Operational Clearance Desk
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Assigned Clearance Desk
                   </label>
                   <select
-                    id="deskSelector"
-                    value={selectedDesk}
-                    onChange={(e) => setSelectedDesk(e.target.value as ClearanceDeskKey)}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] focus:border-transparent transition"
+                    value={staffRole}
+                    onChange={(e) => setStaffRole(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] bg-white"
                   >
-                    <option value="finance">Finance &amp; Student Accounts (Mrs. Linda Mensah)</option>
-                    <option value="registry">Academic Registry &amp; Records (Mr. Godson)</option>
-                    <option value="affairs">Student Affairs &amp; Conduct (Dr. Samuel Quaye)</option>
-                    <option value="alumni">Alumni Relations &amp; Career Office (Prof. Kwame Boateng)</option>
+                    <option value="finance">Finance & Accounts (Linda Mensah, CFO)</option>
+                    <option value="registry">Academic Registry (Mr. Godson)</option>
+                    <option value="affairs">Student Affairs (Dr. Samuel Quaye, Dean)</option>
+                    <option value="alumni">Alumni Relations & Careers (Prof. Kwame Boateng)</option>
                   </select>
                 </div>
 
                 <div>
-                  <label htmlFor="officerPasscode" className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                    Officer Security Token / PIN
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Faculty Passcode
                   </label>
                   <input
-                    id="officerPasscode"
                     type="password"
-                    value={officerPasscode}
-                    onChange={(e) => setOfficerPasscode(e.target.value)}
-                    placeholder="Enter institutional key (e.g., admin123)"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] focus:border-transparent transition"
+                    value={staffPasscode}
+                    onChange={(e) => setStaffPasscode(e.target.value)}
+                    placeholder="Enter institutional clearance PIN (e.g. 2025)"
+                    className="w-full px-3.5 py-2.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
                   />
-                  <div className="flex items-center justify-between mt-1 text-[11px] text-slate-500">
-                    <span>Mock PIN: any 4+ characters</span>
-                    <button
-                      type="button"
-                      onClick={() => setOfficerPasscode('bcuc2025')}
-                      className="text-[#0b2b6b] font-semibold hover:underline"
-                    >
-                      Autofill Mock PIN
-                    </button>
-                  </div>
-                </div>
-
-                <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-[11px] text-slate-600 space-y-1">
-                  <div className="font-bold text-[#0b2b6b]">{DESK_METADATA[selectedDesk].title}</div>
-                  <div>Lead Officer: <span className="font-semibold text-slate-800">{DESK_METADATA[selectedDesk].officerName}</span></div>
-                  <div>Jurisdiction: <span className="text-slate-600">{DESK_METADATA[selectedDesk].department}</span></div>
                 </div>
 
                 <button
                   type="submit"
-                  disabled={isOfficerSubmitting}
-                  className="w-full bg-[#0b2b6b] hover:bg-[#103a8a] text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition shadow-md hover:shadow-lg active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2"
+                  disabled={isLoading}
+                  className="w-full py-3 bg-[#0b2b6b] hover:bg-blue-900 text-white font-bold text-xs rounded-lg shadow transition flex items-center justify-center gap-2"
                 >
-                  {isOfficerSubmitting ? (
-                    <span>Authenticating Officer Terminal...</span>
+                  {isLoading ? (
+                    <div className="w-4 h-4 border-2 border-white border-t-amber-400 rounded-full animate-spin" />
                   ) : (
-                    <span>Open Clearance Queue &rarr;</span>
+                    'Sign In to Staff Workstation'
                   )}
                 </button>
               </form>
             )}
+
+            {/* Quick Demo Candidate Selector (Evaluator Shortcut) */}
+            <div className="pt-4 border-t border-slate-200 space-y-2">
+              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                Quick-Access Class of 2025 Cohort:
+              </p>
+              <div className="space-y-1.5">
+                {DEFAULT_CANDIDATES.map((cand) => (
+                  <button
+                    key={cand.id}
+                    type="button"
+                    onClick={() => handleQuickDemoSelect(cand)}
+                    className="w-full text-left p-2.5 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/60 transition text-xs flex items-center justify-between group"
+                  >
+                    <div>
+                      <span className="font-bold text-slate-900 group-hover:text-[#0b2b6b] block">
+                        {cand.fullName}
+                      </span>
+                      <span className="text-[11px] text-slate-500 font-mono">
+                        {cand.indexNumber} • {cand.programme}
+                      </span>
+                    </div>
+                    <span className="text-xs text-blue-900 font-bold opacity-0 group-hover:opacity-100 transition">
+                      Sign In →
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
           </div>
         </div>
       </main>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
-        <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>&copy; {new Date().getFullYear()} BlueCrest University College Ghana. All rights reserved.</span>
-          <span className="font-mono text-[11px] text-slate-400">ExitFlow v2.4 • Production Architecture</span>
-        </div>
+      <footer className="py-4 text-center text-xs text-slate-500 border-t border-slate-200 bg-white">
+        BlueCrest University College Ghana • BSc IT Final Year Project 2025 • Ayornu Derrick Otu (300622032480)
       </footer>
+
     </div>
   );
 }
