@@ -43,30 +43,36 @@ export default function StudentDashboardPage() {
   };
 
   const refresh = () => {
-    const active = getActiveCandidate();
-    if (!active) { router.push('/login'); return; }
-    const safe = sanitizeCandidate(active);
-    setCandidate(safe);
-    setPortfolio(getStudentPortfolio(safe.id) || INITIAL_PORTFOLIO);
-    setJobs(getStoredJobs() || []);
+    try {
+      const active = getActiveCandidate();
+      const safe = sanitizeCandidate(active);
+      setCandidate(safe);
+      setPortfolio(getStudentPortfolio(safe.id) || INITIAL_PORTFOLIO);
+      setJobs(getStoredJobs() || []);
+    } catch (e) {
+      console.warn('Student portal refresh handled safely:', e);
+    }
   };
 
   useEffect(() => {
     refresh();
-    return subscribeToLedgerSync(refresh);
+    const unsubscribe = subscribeToLedgerSync(() => refresh());
+    return () => unsubscribe();
   }, [router]);
 
   const onAddSkill = (skill: string) => {
     const s = skill.trim();
     if (!s || !candidate) return;
-    setPortfolio(addSkillToPortfolio(candidate.id, s));
+    const updated = addSkillToPortfolio(candidate.id, s);
+    setPortfolio(updated);
     setNewSkill('');
     notify(`Added skill: "${s}"`);
   };
 
   const onRemoveSkill = (skill: string) => {
     if (!candidate) return;
-    setPortfolio(removeSkillFromPortfolio(candidate.id, skill));
+    const updated = removeSkillFromPortfolio(candidate.id, skill);
+    setPortfolio(updated);
     notify(`Removed skill: "${skill}"`);
   };
 
@@ -79,7 +85,7 @@ export default function StudentDashboardPage() {
   }
 
   const clearance = calculateClearanceProgress(candidate);
-  const skills = portfolio.skills || [];
+  const skills = Array.isArray(portfolio?.skills) ? portfolio.skills : [];
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-12">
@@ -90,7 +96,7 @@ export default function StudentDashboardPage() {
         </div>
       )}
 
-      {/* Header */}
+      {/* Institutional Header */}
       <header className="bg-[#0b2b6b] text-white sticky top-0 z-40 shadow">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -106,7 +112,10 @@ export default function StudentDashboardPage() {
               <p className="text-[10px] text-amber-300 font-mono">{candidate.indexNumber}</p>
             </div>
             <button
-              onClick={() => { localStorage.removeItem('bcuc_exitflow_active_v6'); router.push('/login'); }}
+              onClick={() => {
+                localStorage.removeItem('bcuc_exitflow_active_v7');
+                router.push('/login');
+              }}
               className="px-3 py-1 text-xs bg-blue-900/60 hover:bg-blue-900 rounded border border-blue-700 text-blue-100"
             >
               Sign Out
@@ -115,26 +124,29 @@ export default function StudentDashboardPage() {
         </div>
       </header>
 
-      {/* Main Content */}
+      {/* Main Workstation */}
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
         
-        {/* Profile Card */}
+        {/* Candidate Summary Card */}
         <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex gap-2 flex-wrap text-[11px] font-bold">
-              <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-900 uppercase">{candidate.academicStanding}</span>
-              <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900">{candidate.classOf}</span>
-              <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono">GPA: {candidate.gpa.toFixed(2)}</span>
+              <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-900 uppercase">{candidate.academicStanding || 'First Class Honours'}</span>
+              <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900">{candidate.classOf || 'Class of 2025'}</span>
+              <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono">GPA: {typeof candidate.gpa === 'number' ? candidate.gpa.toFixed(2) : '3.88'}</span>
             </div>
             <h2 className="text-xl font-black text-slate-900 pt-1">{candidate.fullName}</h2>
             <p className="text-xs text-slate-500">{candidate.programme} • <span className="font-mono">{candidate.indexNumber}</span> • {candidate.institutionalEmail}</p>
           </div>
           <div className="flex gap-2 flex-wrap">
             <button
-              onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/verify/${candidate.id}`); notify('Public link copied!'); }}
+              onClick={() => {
+                navigator.clipboard.writeText(`${window.location.origin}/verify/${candidate.id}`);
+                notify('Public link copied!');
+              }}
               className="px-3 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg border border-slate-300 transition"
             >
-              🔗 Copy Portfolio Link
+              🔗 Copy Public Link
             </button>
             <Link
               href={`/verify/${candidate.id}`}
@@ -142,7 +154,7 @@ export default function StudentDashboardPage() {
                 clearance.isFullyCleared ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm' : 'bg-slate-100 text-slate-600 border border-slate-200'
               }`}
             >
-              📜 View Institutional Certificate {clearance.isFullyCleared ? '✓' : `(${clearance.percentage}%)`}
+              📜 Institutional Certificate {clearance.isFullyCleared ? '✓' : `(${clearance.percentage}%)`}
             </Link>
           </div>
         </section>
@@ -151,7 +163,7 @@ export default function StudentDashboardPage() {
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-              <span>🏛️</span> Pillar 1: Institutional Clearance Dossier ({clearance.approvedCount}/4 Approved)
+              <span>🏛️</span> Pillar 1: Institutional Clearance Dossier ({clearance.approvedCount}/4 Cleared)
             </h3>
             <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${clearance.isFullyCleared ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
               {clearance.isFullyCleared ? 'Fully Certified' : 'In Review'}
@@ -160,8 +172,8 @@ export default function StudentDashboardPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {DESKS.map((key) => {
-              const desk = candidate.clearanceStatus[key] || { status: 'pending', remarks: 'Awaiting audit.' };
-              const meta = DESK_METADATA[key];
+              const desk = candidate?.clearanceStatus?.[key] || { status: 'pending', remarks: 'Awaiting audit.' };
+              const meta = DESK_METADATA[key] || { name: key, icon: '📋', officerName: 'Officer' };
               const isApp = desk.status === 'approved';
               return (
                 <div key={key} className={`p-4 rounded-xl border bg-white shadow-sm space-y-2 ${isApp ? 'border-emerald-300 ring-1 ring-emerald-100' : 'border-slate-200'}`}>
@@ -175,7 +187,9 @@ export default function StudentDashboardPage() {
                     <h4 className="text-xs font-bold text-slate-900">{meta.name}</h4>
                     <p className="text-[10px] text-slate-500">{meta.officerName}</p>
                   </div>
-                  <p className="text-[11px] text-slate-600 italic border-t border-slate-100 pt-2">&ldquo;{desk.remarks || 'Pending officer review.'}&rdquo;</p>
+                  <p className="text-[11px] text-slate-600 italic border-t border-slate-100 pt-2">
+                    &ldquo;{desk.remarks || 'Pending audit.'}&rdquo;
+                  </p>
                 </div>
               );
             })}
@@ -188,7 +202,7 @@ export default function StudentDashboardPage() {
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
               <span>💼</span> Pillar 2: Graduate Portfolio Studio
             </h3>
-            <p className="text-xs text-slate-500">Manage verified technical skills for automated alumni career matching</p>
+            <p className="text-xs text-slate-500">Manage verified competencies for automated alumni placement</p>
           </div>
 
           <div className="space-y-3">
@@ -212,7 +226,7 @@ export default function StudentDashboardPage() {
                 className="flex-1 px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b2b6b]"
               />
               <button onClick={() => onAddSkill(newSkill)} className="px-3 py-1.5 text-xs font-bold bg-[#0b2b6b] text-white rounded-lg hover:bg-blue-900 transition">
-                Add Skill
+                Add
               </button>
             </div>
 
@@ -233,7 +247,7 @@ export default function StudentDashboardPage() {
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
               <span>🎯</span> Pillar 3: Alumni Career Matching Radar
             </h3>
-            <p className="text-xs text-slate-500">Live Jaccard Index match calculated against vacancies posted by Alumni Coordinator Prof. Kwame Boateng</p>
+            <p className="text-xs text-slate-500">Live Jaccard similarity calculated against vacancies posted by Alumni Coordinator Prof. Kwame Boateng</p>
           </div>
 
           <div className="space-y-3">

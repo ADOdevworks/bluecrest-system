@@ -12,6 +12,7 @@ import {
   updateCandidateClearance,
   subscribeToLedgerSync,
   calculateClearanceProgress,
+  sanitizeCandidate,
   resetLedgerToDefault,
 } from '@/lib/clearance-ledger';
 import {
@@ -24,179 +25,164 @@ import {
   formatGHS,
 } from '@/lib/job-matching';
 
+const DESKS: ClearanceDeskKey[] = ['finance', 'registry', 'affairs', 'alumni'];
+
 export default function StaffDashboardPage() {
   const router = useRouter();
   const [candidates, setCandidates] = useState<StudentProfile[]>([]);
-  const [selectedCandidateId, setSelectedCandidateId] = useState<string>('');
+  const [selectedId, setSelectedId] = useState<string>('');
   const [activeDesk, setActiveDesk] = useState<ClearanceDeskKey>('finance');
-  const [remarksInput, setRemarksInput] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [remarks, setRemarks] = useState('');
+  const [search, setSearch] = useState('');
+  const [toast, setToast] = useState<string | null>(null);
 
-  // Alumni Coordinator Job Terminal State
+  // Alumni Job Terminal state
   const [jobs, setJobs] = useState<JobOpening[]>([]);
-  const [showJobForm, setShowJobForm] = useState(false);
+  const [showForm, setShowForm] = useState(false);
   const [jobTitle, setJobTitle] = useState('');
   const [jobCompany, setJobCompany] = useState('');
   const [jobLocation, setJobLocation] = useState('Accra, Ghana');
   const [jobType, setJobType] = useState<'Full-Time' | 'Remote' | 'National Service' | 'Contract'>('Full-Time');
-  const [jobMinSalary, setJobMinSalary] = useState<number>(3500);
-  const [jobMaxSalary, setJobMaxSalary] = useState<number>(6000);
-  const [jobSkills, setJobSkills] = useState('Next.js, TypeScript, Tailwind CSS');
-  const [jobDescription, setJobDescription] = useState('');
+  const [jobMin, setJobMin] = useState<number>(4000);
+  const [jobMax, setJobMax] = useState<number>(7500);
+  const [jobSkills, setJobSkills] = useState('TypeScript, Next.js, PostgreSQL');
+  const [jobDesc, setJobDesc] = useState('');
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+  const notify = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3000);
   };
 
-  const loadAllData = () => {
-    const list = getStoredCandidates();
-    setCandidates(list);
-    if (list.length > 0 && !selectedCandidateId) {
-      setSelectedCandidateId(list[0].id);
+  const loadData = () => {
+    try {
+      const list = getStoredCandidates();
+      setCandidates(list);
+      if (list.length > 0 && !selectedId) {
+        setSelectedId(list[0].id);
+      }
+      setJobs(getStoredJobs() || []);
+    } catch (e) {
+      console.warn('Staff portal load handled safely:', e);
     }
-    const currentJobs = getStoredJobs();
-    setJobs(currentJobs);
   };
 
   useEffect(() => {
-    loadAllData();
-    const unsubscribe = subscribeToLedgerSync(() => {
-      loadAllData();
-    });
+    loadData();
+    const unsubscribe = subscribeToLedgerSync(() => loadData());
     return () => unsubscribe();
   }, []);
 
-  const selectedCandidate = candidates.find((c) => c.id === selectedCandidateId) || candidates[0];
+  const selected = candidates.find((c) => c.id === selectedId) || candidates[0] || null;
+  const deskMeta = DESK_METADATA[activeDesk] || DESK_METADATA.finance;
 
-  const handleClearanceAction = (status: 'approved' | 'rejected') => {
-    if (!selectedCandidate) return;
-    const finalRemarks = remarksInput.trim() || (status === 'approved' ? 'All liabilities cleared and validated.' : 'Clearance withheld due to outstanding liabilities.');
-    const updated = updateCandidateClearance(selectedCandidate.id, activeDesk, status, finalRemarks);
+  const handleClearance = (status: 'approved' | 'rejected') => {
+    if (!selected) return;
+    const finalRemarks = remarks.trim() || (status === 'approved' ? 'Liabilities cleared and validated.' : 'Clearance withheld.');
+    const updated = updateCandidateClearance(selected.id, activeDesk, status, finalRemarks);
     setCandidates((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-    setRemarksInput('');
-    showToast(`Marked ${selectedCandidate.fullName} as ${status.toUpperCase()} for ${DESK_METADATA[activeDesk].name}`);
+    setRemarks('');
+    notify(`Marked ${selected.fullName} as ${status.toUpperCase()} for ${deskMeta.name}`);
   };
 
-  const handleCreateJob = (e: React.FormEvent) => {
+  const handleAddJob = (e: React.FormEvent) => {
     e.preventDefault();
     if (!jobTitle.trim() || !jobCompany.trim()) return;
-
-    const skillsArray = jobSkills
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    const newOpening = addJobOpening({
+    const skillsArr = jobSkills.split(',').map((s) => s.trim()).filter(Boolean);
+    const created = addJobOpening({
       title: jobTitle.trim(),
       company: jobCompany.trim(),
       location: jobLocation.trim() || 'Accra, Ghana',
       jobType,
-      salaryMinGhs: Number(jobMinSalary),
-      salaryMaxGhs: Number(jobMaxSalary),
-      requiredSkills: skillsArray.length > 0 ? skillsArray : ['Information Technology'],
-      description: jobDescription.trim() || 'Exciting career opportunity for BlueCrest graduates.',
+      salaryMinGhs: Number(jobMin) || 3000,
+      salaryMaxGhs: Number(jobMax) || 6000,
+      requiredSkills: skillsArr.length > 0 ? skillsArr : ['IT'],
+      description: jobDesc.trim() || 'Career opportunity for BlueCrest graduates.',
     });
-
-    setJobs((prev) => [newOpening, ...prev]);
+    setJobs(getStoredJobs());
     setJobTitle('');
     setJobCompany('');
-    setJobDescription('');
-    setShowJobForm(false);
-    showToast(`Vacancy "${newOpening.title}" posted successfully!`);
+    setJobDesc('');
+    setShowForm(false);
+    notify(`Posted vacancy: "${created.title}"`);
   };
 
   const handleDeleteJob = (id: string) => {
     deleteJobOpening(id);
-    setJobs((prev) => prev.filter((j) => j.id !== id));
-    showToast('Job posting removed from alumni portal');
+    setJobs(getStoredJobs());
+    notify('Vacancy removed');
   };
 
-  const handleEndorseCandidate = (job: JobOpening) => {
-    if (!selectedCandidate) return;
-    showToast(`Officially endorsed ${selectedCandidate.fullName} to ${job.company} for "${job.title}"!`);
-  };
-
-  const handleResetData = () => {
-    if (confirm('Reset clearance database to initial BlueCrest cohort state?')) {
+  const handleReset = () => {
+    if (confirm('Reset cohort to initial BlueCrest registry demo state?')) {
       resetLedgerToDefault();
-      loadAllData();
-      showToast('Database reset to initial BlueCrest cohort');
+      loadData();
+      notify('Cohort reset to defaults');
     }
   };
 
-  const deskMeta = DESK_METADATA[activeDesk];
-  const deskKeys: ClearanceDeskKey[] = ['finance', 'registry', 'affairs', 'alumni'];
-
-  const filteredCandidates = candidates.filter((c) =>
-    c.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.indexNumber.includes(searchQuery)
+  const filtered = candidates.filter((c) =>
+    (c.fullName || '').toLowerCase().includes(search.toLowerCase()) ||
+    (c.indexNumber || '').includes(search)
   );
 
-  // Selected candidate portfolio & match radar calculations
-  const candidatePortfolio = selectedCandidate ? getStudentPortfolio(selectedCandidate.id) : null;
+  const portfolio = selected ? getStudentPortfolio(selected.id) : null;
+  const candSkills = portfolio?.skills || [];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed top-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-lg shadow-xl border border-slate-700 flex items-center gap-2 text-sm animate-fade-in">
+    <div className="min-h-screen bg-slate-50 text-slate-900 pb-12">
+      {toast && (
+        <div className="fixed top-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-lg shadow-xl text-xs flex items-center gap-2 border border-slate-700">
           <span className="text-amber-400 font-bold">✓</span>
-          <span>{toastMessage}</span>
+          <span>{toast}</span>
         </div>
       )}
 
-      {/* Institutional Staff Header */}
-      <header className="bg-[#0b2b6b] text-white border-b border-blue-950 sticky top-0 z-40 shadow-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
+      {/* Header */}
+      <header className="bg-[#0b2b6b] text-white sticky top-0 z-40 shadow">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <BlueCrestLogo className="h-10 w-auto" />
+            <BlueCrestLogo className="h-9 w-auto" />
             <div className="border-l border-blue-800 pl-3">
-              <h1 className="text-base font-bold tracking-tight text-white leading-tight">ExitFlow Clearance Administration</h1>
-              <p className="text-xs text-blue-200 font-medium">Faculty & Departmental Officer Console</p>
+              <h1 className="text-sm font-bold text-white leading-tight">ExitFlow Administration</h1>
+              <p className="text-[11px] text-blue-200">Departmental Officer Console</p>
             </div>
           </div>
-
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <button
-              onClick={handleResetData}
-              className="px-3 py-1.5 text-xs font-semibold text-rose-200 hover:text-white bg-rose-950/60 hover:bg-rose-900 rounded border border-rose-800 transition"
-              title="Reset all clearance records to original demo state"
+              onClick={handleReset}
+              className="px-2.5 py-1 text-xs bg-rose-950/60 hover:bg-rose-900 rounded border border-rose-800 text-rose-200"
             >
               Reset Cohort
             </button>
             <Link
               href="/dashboard/student"
-              className="px-3 py-1.5 text-xs font-semibold text-blue-100 hover:text-white bg-blue-900/60 hover:bg-blue-900 rounded border border-blue-700 transition"
+              className="px-3 py-1 text-xs bg-blue-900/60 hover:bg-blue-900 rounded border border-blue-700 text-blue-100"
             >
-              Switch to Student View
+              Student Portal →
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Desk Switcher Tabs */}
-      <div className="bg-white border-b border-slate-200 shadow-sm sticky top-[61px] z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto gap-2 py-2">
-          {deskKeys.map((key) => {
+      {/* Desk Switcher Bar */}
+      <div className="bg-white border-b border-slate-200 sticky top-[57px] z-30 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 flex gap-2 py-2 overflow-x-auto">
+          {DESKS.map((key) => {
             const meta = DESK_METADATA[key];
-            const isActive = activeDesk === key;
+            const active = activeDesk === key;
             return (
               <button
                 key={key}
                 onClick={() => setActiveDesk(key)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap ${
-                  isActive
-                    ? 'bg-[#0b2b6b] text-white shadow-sm'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
+                  active ? 'bg-[#0b2b6b] text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                 }`}
               >
                 <span>{meta.icon}</span>
                 <span>{meta.name}</span>
                 {key === 'alumni' && (
-                  <span className="ml-1 px-1.5 py-0.2 rounded text-[10px] bg-amber-400 text-slate-900 font-black">
-                    CAREERS
+                  <span className="ml-1 px-1 py-0.2 rounded text-[9px] bg-amber-400 text-slate-900 font-black">
+                    JOBS
                   </span>
                 )}
               </button>
@@ -205,396 +191,316 @@ export default function StaffDashboardPage() {
         </div>
       </div>
 
-      {/* Main Staff Workstation */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      {/* Main Workstation */}
+      <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
         
         {/* Officer In-Charge Banner */}
-        <div className="bg-gradient-to-r from-blue-900 to-indigo-900 rounded-xl p-5 text-white shadow-sm mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="bg-gradient-to-r from-blue-900 to-indigo-900 rounded-xl p-4 text-white shadow flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center text-2xl border border-white/20">
-              {deskMeta.icon}
-            </div>
+            <span className="text-3xl">{deskMeta.icon}</span>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs uppercase font-extrabold tracking-wider text-amber-300">Active Operational Desk</span>
-                <span className="text-xs text-blue-200">•</span>
-                <span className="text-xs text-blue-200">{deskMeta.officerTitle}</span>
-              </div>
-              <h2 className="text-xl font-black">{deskMeta.name} Review Terminal</h2>
-              <p className="text-xs text-blue-100">Officer In-Charge: <strong className="text-white">{deskMeta.officerName}</strong></p>
+              <p className="text-[10px] uppercase font-bold text-amber-300">Active Operational Desk</p>
+              <h2 className="text-lg font-black">{deskMeta.name} Review Workstation</h2>
+              <p className="text-xs text-blue-200">Officer: <strong className="text-white">{deskMeta.officerName}</strong> ({deskMeta.officerTitle})</p>
             </div>
           </div>
-
           {activeDesk === 'alumni' && (
             <button
-              onClick={() => setShowJobForm(!showJobForm)}
-              className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black rounded-lg shadow-sm transition flex items-center gap-2 self-start md:self-auto"
+              onClick={() => setShowForm(!showForm)}
+              className="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black rounded-lg transition self-start md:self-auto"
             >
-              <span>{showJobForm ? '✕ Close Job Form' : '+ Post Industry Vacancy'}</span>
+              {showForm ? '✕ Close Job Form' : '+ Post Industry Vacancy'}
             </button>
           )}
         </div>
 
-        {/* Alumni Job Creator Drawer (Visible when activeDesk === 'alumni' & toggled) */}
-        {activeDesk === 'alumni' && showJobForm && (
-          <div className="bg-white rounded-xl shadow-md border border-amber-300 p-6 mb-6 space-y-4 animate-fade-in">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        {/* Post Job Form (Alumni Desk) */}
+        {activeDesk === 'alumni' && showForm && (
+          <form onSubmit={handleAddJob} className="bg-white rounded-xl border border-amber-300 p-5 shadow-sm space-y-3">
+            <h3 className="text-sm font-bold text-slate-900">Post Graduate Opportunity (Alumni Relations Office)</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <span>💼</span> Post New Graduate Opportunity
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Published vacancies will be automatically matched against graduating student portfolio skill sets.
-                </p>
-              </div>
-              <button
-                onClick={() => setShowJobForm(false)}
-                className="text-xs font-bold text-slate-400 hover:text-slate-700"
-              >
-                Close
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateJob} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Job Title *</label>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Job Title *</label>
                 <input
                   type="text"
                   required
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
-                  placeholder="e.g. Associate Cloud Engineer"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
+                  placeholder="e.g. Associate Web Developer"
+                  className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b2b6b]"
                 />
               </div>
-
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Hiring Organization / Company *</label>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Organization / Employer *</label>
                 <input
                   type="text"
                   required
                   value={jobCompany}
                   onChange={(e) => setJobCompany(e.target.value)}
-                  placeholder="e.g. Hubtel Ghana / Vodafone"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
+                  placeholder="e.g. Hubtel Ghana"
+                  className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b2b6b]"
                 />
               </div>
-
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Location</label>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Location</label>
                 <input
                   type="text"
                   value={jobLocation}
                   onChange={(e) => setJobLocation(e.target.value)}
-                  placeholder="Accra, Ghana (or Remote)"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
+                  placeholder="Accra, Ghana"
+                  className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b2b6b]"
                 />
               </div>
-
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Employment Type</label>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Job Type</label>
                 <select
                   value={jobType}
                   onChange={(e) => setJobType(e.target.value as any)}
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] bg-white"
+                  className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
                 >
                   <option value="Full-Time">Full-Time</option>
                   <option value="Remote">Remote</option>
                   <option value="National Service">National Service (NSS)</option>
-                  <option value="Contract">Contract / Internship</option>
+                  <option value="Contract">Contract</option>
                 </select>
               </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Min Salary (GHS)</label>
-                  <input
-                    type="number"
-                    value={jobMinSalary}
-                    onChange={(e) => setJobMinSalary(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Max Salary (GHS)</label>
-                  <input
-                    type="number"
-                    value={jobMaxSalary}
-                    onChange={(e) => setJobMaxSalary(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
-                  />
-                </div>
-              </div>
-
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Required Skills (Comma-Separated) *</label>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Required Skills (Comma-Separated) *</label>
                 <input
                   type="text"
                   required
                   value={jobSkills}
                   onChange={(e) => setJobSkills(e.target.value)}
-                  placeholder="TypeScript, Docker, AWS Cloud, Python"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
+                  placeholder="TypeScript, Next.js, Docker"
+                  className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b2b6b]"
                 />
               </div>
-
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Min (GHS)</label>
+                  <input
+                    type="number"
+                    value={jobMin}
+                    onChange={(e) => setJobMin(Number(e.target.value))}
+                    className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Max (GHS)</label>
+                  <input
+                    type="number"
+                    value={jobMax}
+                    onChange={(e) => setJobMax(Number(e.target.value))}
+                    className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"
+                  />
+                </div>
+              </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1">Role Overview & Responsibilities</label>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Role Overview</label>
                 <textarea
                   rows={2}
-                  value={jobDescription}
-                  onChange={(e) => setJobDescription(e.target.value)}
-                  placeholder="Outline key expectations, tech stack, and qualifications..."
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
+                  value={jobDesc}
+                  onChange={(e) => setJobDesc(e.target.value)}
+                  placeholder="Key responsibilities and qualifications..."
+                  className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"
                 />
               </div>
-
-              <div className="md:col-span-2 flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowJobForm(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-[#0b2b6b] hover:bg-blue-900 text-white text-xs font-bold rounded-lg shadow-sm transition"
-                >
-                  Publish Vacancy
-                </button>
-              </div>
-            </form>
-          </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-1.5 bg-[#0b2b6b] hover:bg-blue-900 text-white text-xs font-bold rounded-lg"
+              >
+                Publish Vacancy
+              </button>
+            </div>
+          </form>
         )}
 
-        {/* 2-Column Split Console */}
+        {/* 2-Column Split: Roster & Workstation */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           
-          {/* Left Column: Candidate Roster (4 Cols) */}
-          <div className="lg:col-span-4 space-y-4">
-            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-                  Graduating Cohort ({candidates.length})
-                </h3>
-                <span className="text-[11px] font-bold text-slate-400">Class of 2025</span>
-              </div>
+          {/* Cohort Roster (4 Cols) */}
+          <div className="lg:col-span-4 bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">Class of 2025 Cohort</h3>
+              <span className="text-[10px] font-bold text-slate-400 font-mono">{candidates.length} Registered</span>
+            </div>
 
-              <input
-                type="text"
-                placeholder="Search index or candidate name..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
-              />
+            <input
+              type="text"
+              placeholder="Search by name or index..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b2b6b]"
+            />
 
-              <div className="space-y-2 max-h-[560px] overflow-y-auto pr-1">
-                {filteredCandidates.map((c) => {
-                  const deskStatus = c.clearanceStatus[activeDesk]?.status || 'pending';
-                  const isSelected = selectedCandidate?.id === c.id;
-                  const progress = calculateClearanceProgress(c);
+            <div className="space-y-1.5 max-h-[500px] overflow-y-auto pr-1">
+              {filtered.map((c) => {
+                const isSel = selected?.id === c.id;
+                const status = c?.clearanceStatus?.[activeDesk]?.status || 'pending';
+                const progress = calculateClearanceProgress(c);
 
-                  return (
-                    <button
-                      key={c.id}
-                      onClick={() => setSelectedCandidateId(c.id)}
-                      className={`w-full text-left p-3 rounded-lg border transition flex flex-col gap-1.5 ${
-                        isSelected
-                          ? 'border-[#0b2b6b] bg-blue-50/70 ring-1 ring-[#0b2b6b]'
-                          : 'border-slate-200 bg-white hover:bg-slate-50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-xs text-slate-900 truncate max-w-[170px]">
-                          {c.fullName}
-                        </span>
-                        <span
-                          className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
-                            deskStatus === 'approved'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : deskStatus === 'rejected'
-                              ? 'bg-rose-100 text-rose-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {deskStatus}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between text-[11px] text-slate-500">
-                        <span className="font-mono">{c.indexNumber}</span>
-                        <span>{progress.approvedCount}/4 Cleared</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+                return (
+                  <button
+                    key={c.id}
+                    onClick={() => setSelectedId(c.id)}
+                    className={`w-full text-left p-2.5 rounded-lg border transition text-xs flex flex-col gap-1 ${
+                      isSel ? 'border-[#0b2b6b] bg-blue-50/70 ring-1 ring-[#0b2b6b]' : 'border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-900 truncate max-w-[160px]">{c.fullName}</span>
+                      <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${
+                        status === 'approved' ? 'bg-emerald-100 text-emerald-800' : status === 'rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        {status}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] text-slate-500 font-mono">
+                      <span>{c.indexNumber}</span>
+                      <span>{progress.approvedCount}/4 Cleared</span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Right Column: Clearance Workstation & Career Matching (8 Cols) */}
-          <div className="lg:col-span-8 space-y-6">
-            
-            {/* Candidate Review & Clearance Action Card */}
-            {selectedCandidate ? (
-              <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          {/* Review Workstation & Talent Radar (8 Cols) */}
+          <div className="lg:col-span-8 space-y-5">
+            {selected ? (
+              <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-blue-100 text-blue-900">
-                        {selectedCandidate.programme}
+                    <div className="flex gap-2 items-center">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-900 uppercase">
+                        {selected.programme}
                       </span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 text-slate-700">
-                        GPA: {selectedCandidate.gpa ? selectedCandidate.gpa.toFixed(2) : '3.88'}
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                        GPA: {typeof selected.gpa === 'number' ? selected.gpa.toFixed(2) : '3.88'}
                       </span>
                     </div>
-                    <h3 className="text-xl font-black text-slate-900 pt-1">{selectedCandidate.fullName}</h3>
-                    <p className="text-xs text-slate-500 font-mono">
-                      Index: {selectedCandidate.indexNumber} • {selectedCandidate.institutionalEmail}
-                    </p>
+                    <h3 className="text-lg font-black text-slate-900 pt-1">{selected.fullName}</h3>
+                    <p className="text-xs text-slate-500 font-mono">{selected.indexNumber} • {selected.institutionalEmail}</p>
                   </div>
-
                   <div className="text-right">
-                    <p className="text-[11px] font-bold text-slate-400 uppercase">Current Desk Status</p>
-                    <span
-                      className={`inline-block mt-1 text-xs font-black uppercase px-3 py-1 rounded-full ${
-                        selectedCandidate.clearanceStatus[activeDesk]?.status === 'approved'
-                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                          : selectedCandidate.clearanceStatus[activeDesk]?.status === 'rejected'
-                          ? 'bg-rose-100 text-rose-800 border border-rose-300'
-                          : 'bg-amber-100 text-amber-800 border border-amber-300'
-                      }`}
-                    >
-                      {selectedCandidate.clearanceStatus[activeDesk]?.status || 'pending'}
+                    <p className="text-[10px] uppercase font-bold text-slate-400">Desk Status</p>
+                    <span className={`text-xs font-black uppercase px-2.5 py-1 rounded-full ${
+                      selected?.clearanceStatus?.[activeDesk]?.status === 'approved'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : selected?.clearanceStatus?.[activeDesk]?.status === 'rejected'
+                        ? 'bg-rose-100 text-rose-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}>
+                      {selected?.clearanceStatus?.[activeDesk]?.status || 'pending'}
                     </span>
                   </div>
                 </div>
 
-                {/* Desk-Specific Clearance Decision Box */}
-                <div className="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                    {deskMeta.name} Clearance Assessment & Remarks
+                {/* Clearance Decision Box */}
+                <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+                  <label className="block text-xs font-bold text-slate-700 uppercase">
+                    {deskMeta.name} Assessment & Remarks
                   </label>
                   <textarea
                     rows={2}
-                    value={remarksInput}
-                    onChange={(e) => setRemarksInput(e.target.value)}
-                    placeholder={`Enter officer remarks (e.g. "Library books returned", "All outstanding fees audited", "Alumni registry profile endorsed")`}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] bg-white"
+                    value={remarks}
+                    onChange={(e) => setRemarks(e.target.value)}
+                    placeholder="Enter audit remarks..."
+                    className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[#0b2b6b]"
                   />
-
                   <div className="flex items-center justify-between pt-1">
-                    <p className="text-[11px] text-slate-500 italic">
-                      Current: "{selectedCandidate.clearanceStatus[activeDesk]?.remarks || 'Pending audit.'}"
+                    <p className="text-[11px] text-slate-500 italic truncate max-w-xs">
+                      Current: &ldquo;{selected?.clearanceStatus?.[activeDesk]?.remarks || 'Pending audit.'}&rdquo;
                     </p>
                     <div className="flex gap-2">
                       <button
-                        onClick={() => handleClearanceAction('rejected')}
-                        className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg shadow-sm transition"
+                        onClick={() => handleClearance('rejected')}
+                        className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg transition"
                       >
-                        Withhold Clearance
+                        Withhold
                       </button>
                       <button
-                        onClick={() => handleClearanceAction('approved')}
-                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition"
+                        onClick={() => handleClearance('approved')}
+                        className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition"
                       >
-                        Approve & Clear Candidate
+                        Approve Clearance
                       </button>
                     </div>
                   </div>
                 </div>
 
-                {/* Alumni Coordinator Special Console: Candidate Job Match Radar */}
-                {activeDesk === 'alumni' && candidatePortfolio && (
-                  <div className="pt-4 border-t border-slate-200 space-y-4">
+                {/* Alumni Desk: Talent Match Radar */}
+                {activeDesk === 'alumni' && (
+                  <div className="pt-3 border-t border-slate-200 space-y-3">
                     <div className="flex items-center justify-between">
-                      <div>
-                        <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                          <span>🎯</span> Candidate Talent Match Radar ({selectedCandidate.fullName})
-                        </h4>
-                        <p className="text-xs text-slate-500">
-                          Automated Jaccard index computation across active vacancies posted by the Alumni Relations Office
-                        </p>
-                      </div>
-                      <span className="text-xs font-semibold text-slate-600">
-                        {candidatePortfolio.skills.length} skills on file
-                      </span>
+                      <h4 className="text-xs font-bold uppercase text-slate-700 flex items-center gap-1.5">
+                        <span>🎯</span> Candidate Talent Radar ({candSkills.length} Verified Skills)
+                      </h4>
+                      <span className="text-[11px] text-slate-500">{jobs.length} Active Vacancies</span>
                     </div>
 
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                       {jobs.length === 0 ? (
-                        <p className="text-xs text-slate-500 py-4 text-center">No jobs posted yet. Use the top button to post a vacancy.</p>
+                        <p className="text-xs text-slate-400 py-3 text-center">No jobs posted yet.</p>
                       ) : (
-                        jobs.map((job) => {
-                          const match = calculateMatchScore(candidatePortfolio.skills, job.requiredSkills);
-
+                        jobs.map((j) => {
+                          const match = calculateMatchScore(candSkills, j.requiredSkills);
                           return (
-                            <div
-                              key={job.id}
-                              className="p-4 rounded-xl border border-slate-200 bg-white hover:border-blue-300 transition space-y-3"
-                            >
-                              <div className="flex items-start justify-between gap-3">
+                            <div key={j.id} className="p-3.5 rounded-lg border border-slate-200 bg-white space-y-2">
+                              <div className="flex items-start justify-between gap-2">
                                 <div>
-                                  <div className="flex items-center gap-2">
-                                    <h5 className="text-xs font-bold text-slate-900">{job.title}</h5>
-                                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 font-medium">
-                                      {job.company}
+                                  <h5 className="text-xs font-bold text-slate-900">{j.title}</h5>
+                                  <p className="text-[11px] text-slate-500">{j.company} • {formatGHS(j.salaryMinGhs, j.salaryMaxGhs)}</p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <div className="text-right">
+                                    <span className="text-[9px] uppercase font-bold text-slate-400 block">Match</span>
+                                    <span className={`text-xs font-black ${
+                                      match.matchPercentage >= 70 ? 'text-emerald-600' : match.matchPercentage >= 40 ? 'text-amber-600' : 'text-slate-500'
+                                    }`}>
+                                      {match.matchPercentage}%
                                     </span>
                                   </div>
-                                  <p className="text-[11px] text-slate-500">{job.location} • {formatGHS(job.salaryMinGhs, job.salaryMaxGhs)}</p>
-                                </div>
-
-                                <div className="flex items-center gap-3">
-                                  <div className="text-right">
-                                    <span className="text-[10px] font-bold uppercase text-slate-400">Match</span>
-                                    <p
-                                      className={`text-sm font-black ${
-                                        match.matchPercentage >= 70
-                                          ? 'text-emerald-600'
-                                          : match.matchPercentage >= 40
-                                          ? 'text-amber-600'
-                                          : 'text-slate-500'
-                                      }`}
-                                    >
-                                      {match.matchPercentage}%
-                                    </p>
-                                  </div>
                                   <button
-                                    onClick={() => handleEndorseCandidate(job)}
-                                    className="px-3 py-1.5 text-xs font-bold rounded-lg bg-[#0b2b6b] hover:bg-blue-900 text-white transition"
+                                    onClick={() => notify(`Endorsed ${selected.fullName} to ${j.company}!`)}
+                                    className="px-2.5 py-1 text-xs font-bold rounded bg-[#0b2b6b] text-white hover:bg-blue-900 transition"
                                   >
-                                    Endorse to Employer
+                                    Endorse
                                   </button>
                                   <button
-                                    onClick={() => handleDeleteJob(job.id)}
+                                    onClick={() => handleDeleteJob(j.id)}
                                     className="text-slate-400 hover:text-rose-600 text-xs px-1"
-                                    title="Delete job posting"
+                                    title="Delete job"
                                   >
                                     🗑️
                                   </button>
                                 </div>
                               </div>
 
-                              <div className="flex flex-wrap items-center gap-1.5 text-[11px] pt-1 border-t border-slate-100">
-                                <span className="font-bold text-slate-600">Matched:</span>
+                              <div className="flex flex-wrap items-center gap-1.5 text-[10px] pt-1 border-t border-slate-100">
+                                <span className="font-bold text-slate-500">Matched:</span>
                                 {match.matchedSkills.length === 0 ? (
                                   <span className="text-slate-400 italic">None</span>
                                 ) : (
                                   match.matchedSkills.map((s) => (
-                                    <span key={s} className="px-2 py-0.5 rounded text-[10px] bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">
-                                      ✓ {s}
-                                    </span>
+                                    <span key={s} className="px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">✓ {s}</span>
                                   ))
                                 )}
 
                                 {match.missingSkills.length > 0 && (
                                   <>
-                                    <span className="font-bold text-amber-700 ml-2">Missing Gaps:</span>
+                                    <span className="font-bold text-amber-700 ml-1.5">Gaps:</span>
                                     {match.missingSkills.map((s) => (
-                                      <span key={s} className="px-2 py-0.5 rounded text-[10px] bg-amber-50 text-amber-800 border border-amber-200">
-                                        {s}
-                                      </span>
+                                      <span key={s} className="px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200">{s}</span>
                                     ))}
                                   </>
                                 )}
@@ -609,7 +515,7 @@ export default function StaffDashboardPage() {
               </div>
             ) : (
               <div className="bg-white rounded-xl p-8 text-center text-slate-500 border border-slate-200">
-                Select a candidate from the roster on the left.
+                Select a candidate from the roster.
               </div>
             )}
           </div>
