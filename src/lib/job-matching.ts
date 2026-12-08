@@ -1,4 +1,4 @@
-﻿// ExitFlow - Algorithmic Career Matching Engine v7
+﻿// ExitFlow - Algorithmic Career Matching & Portfolio Engine v7
 // BlueCrest University College Ghana
 
 export interface ProjectArtifact {
@@ -211,6 +211,30 @@ export function addSkillToPortfolio(studentId: string, skill: string): StudentPo
 export function removeSkillFromPortfolio(studentId: string, skill: string): StudentPortfolio {
   const p = getStudentPortfolio(studentId);
   const updated = { ...p, skills: p.skills.filter((s) => s.toLowerCase() !== skill.toLowerCase()) };
+  saveStudentPortfolio(updated);
+  return updated;
+}
+
+export function addProjectToPortfolio(studentId: string, project: Omit<ProjectArtifact, 'id'>): StudentPortfolio {
+  const p = getStudentPortfolio(studentId);
+  const newProj: ProjectArtifact = {
+    ...project,
+    id: `proj-${Date.now()}`,
+  };
+  const updated = {
+    ...p,
+    projects: [newProj, ...(p.projects || [])],
+  };
+  saveStudentPortfolio(updated);
+  return updated;
+}
+
+export function deleteProjectFromPortfolio(studentId: string, projectId: string): StudentPortfolio {
+  const p = getStudentPortfolio(studentId);
+  const updated = {
+    ...p,
+    projects: (p.projects || []).filter((proj) => proj.id !== projectId),
+  };
   saveStudentPortfolio(updated);
   return updated;
 }
