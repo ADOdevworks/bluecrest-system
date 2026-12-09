@@ -1,200 +1,194 @@
-﻿// File: src/app/dashboard/certificate/page.tsx
-'use client';
+﻿'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import {
-  getCurrentUserProfile,
-  fetchStudentClearance,
-  generateVerificationCode,
-  Profile,
-  ClearanceRecord,
-} from '@/lib/supabase';
+import StudentShell, { useCertificateChecks, useStudent } from '@/components/StudentShell';
+import { ExitFlowMark } from '@/components/ui/Brand';
+import { Icon } from '@/components/ui/Icon';
+import { QR } from '@/components/ui/QR';
+import { Stamp, officerInitials, stampDate, stampStateOf } from '@/components/ui/Stamp';
+import { EmptyState, Toast } from '@/components/ui/states';
+import { Panel, PanelHeader, Tag, btn, cx } from '@/components/ui/primitives';
+import { DESK_ORDER, DESK_SHORT, calculateClearanceProgress } from '@/lib/clearance-ledger';
+import { useToast } from '@/lib/hooks';
+import { day, relative } from '@/lib/format';
+
+const CERT_W = 760;
+const CERT_H = 537;
 
 export default function CertificatePage() {
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [records, setRecords] = useState<ClearanceRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-
+  const wrap = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
   useEffect(() => {
-    async function load() {
-      const user = await getCurrentUserProfile();
-      const recs = await fetchStudentClearance(user?.student_id);
-      setProfile(user);
-      setRecords(recs);
-      setLoading(false);
+    const el = wrap.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setScale(Math.min(1, el.clientWidth / CERT_W)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
+  const { student, error, reload } = useStudent();
+  const checks = useCertificateChecks(student?.certificateCode);
+  const { toast, notify } = useToast();
+  const [origin, setOrigin] = useState('');
+  useEffect(() => setOrigin(window.location.origin), []);
+
+  const progress = student ? calculateClearanceProgress(student) : null;
+  const code = student?.certificateCode;
+  const verifyUrl = code ? `${origin}/verify?code=${code}` : '';
+
+  const copy = async (text: string, what: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      notify(`${what} copied`);
+    } catch {
+      notify('Copy failed. Select the text and copy it yourself.');
     }
-    load();
-  }, []);
+  };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-slate-700 font-sans">
-        <div className="text-center space-y-2">
-          <div className="w-8 h-8 border-4 border-[#0b2b6b] border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="text-xs font-semibold">Validating Tri-Desk Digital Endorsements...</p>
-        </div>
-      </div>
-    );
-  }
-
-  const approvedCount = records.filter((r) => r.status === 'APPROVED').length;
-  const isFullyCleared = approvedCount === 3;
-  const verificationHash = generateVerificationCode(profile?.student_id, '2025');
-
-  // Locked State Guard
-  if (!isFullyCleared) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans text-slate-900">
-        <div className="bg-white max-w-md w-full p-6 sm:p-8 rounded-xl shadow-md border border-slate-200 text-center space-y-4">
-          <div className="w-14 h-14 bg-amber-100 text-amber-700 rounded-full flex items-center justify-center mx-auto text-2xl font-bold">
-            🔒
-          </div>
-          <h1 className="text-xl font-bold text-slate-900">Certificate Generation Locked</h1>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            Institutional clearance requires digital verification signatures from all three statutory desks before the Exit Certificate is released.
-          </p>
-
-          <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700">
-            Clearance Progress: {approvedCount} of 3 Desks Approved
-          </div>
-
-          <div className="pt-2">
-            <Link
-              href="/dashboard/student"
-              className="inline-block bg-[#0b2b6b] hover:bg-[#081e4b] text-white text-xs font-bold px-5 py-2.5 rounded-lg transition cursor-pointer"
-            >
-              Return to Student Clearance Dashboard
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const share = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'My BlueCrest clearance certificate', url: verifyUrl });
+        return;
+      } catch {}
+    }
+    copy(verifyUrl, 'Verification link');
+  };
 
   return (
-    <div className="min-h-screen bg-slate-100 py-8 px-4 font-sans text-slate-900 flex flex-col items-center">
-      {/* Top Action Header (Hidden in Print) */}
-      <div className="max-w-4xl w-full mb-6 flex items-center justify-between print:hidden">
-        <Link
-          href="/dashboard/student"
-          className="text-xs font-bold text-[#0b2b6b] hover:underline flex items-center space-x-1 cursor-pointer"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-          </svg>
-          <span>Back to Dashboard</span>
-        </Link>
-
-        <div className="flex items-center space-x-3">
-          <Link
-            href={`/verify?hash=${verificationHash}`}
-            target="_blank"
-            className="text-xs font-semibold bg-white hover:bg-slate-50 text-[#0b2b6b] border border-slate-300 px-3.5 py-2 rounded-lg transition cursor-pointer shadow-sm"
-          >
-            Verify Online
-          </Link>
-
-          <button
-            onClick={() => window.print()}
-            className="bg-[#0b2b6b] hover:bg-[#081e4b] text-white text-xs font-bold px-4 py-2 rounded-lg transition flex items-center space-x-2 shadow cursor-pointer"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-            </svg>
-            <span>Print Official A4 Certificate</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Printable A4 Certificate Canvas */}
-      <div className="bg-white max-w-4xl w-full p-8 sm:p-12 rounded-xl shadow-lg border-8 border-double border-[#0b2b6b] relative print:border-8 print:shadow-none print:m-0 print:p-8">
-        {/* Seal Watermark Background */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.03]">
-          <div className="w-96 h-96 rounded-full border-8 border-[#0b2b6b] flex items-center justify-center font-serif text-8xl font-black">
-            BCUC
+    <StudentShell
+      student={student}
+      error={error}
+      onRetry={reload}
+      title="Clearance certificate"
+      subtitle={code ? `Issued ${day(student?.certificateIssuedAt)} by the Academic Registry` : 'Ready when all five offices have cleared you'}
+      actions={
+        progress?.isFullyCleared ? (
+          <Tag tone="cleared">All 5 offices cleared</Tag>
+        ) : progress ? (
+          <Tag tone="waiting">{progress.approvedCount} of 5 offices cleared</Tag>
+        ) : null
+      }
+    >
+      {student && progress && !progress.isFullyCleared && (
+        <Panel>
+          <EmptyState stamp="none" title="Your certificate is not ready yet" body={`${progress.approvedCount} of 5 offices have cleared you. It appears here the moment the last office stamps you.`}>
+            <Link href="/dashboard/student" className={cx(btn.base, btn.md, btn.primary)}>
+              See what is left
+            </Link>
+          </EmptyState>
+          <div className="flex flex-wrap justify-center gap-4 px-6 pb-10">
+            {DESK_ORDER.map((k, i) => {
+              const r = student.clearanceStatus[k];
+              return (
+                <div key={k} className="flex w-[84px] flex-col items-center gap-1.5">
+                  <Stamp state={stampStateOf(r)} initials={officerInitials(r.clearedBy)} date={stampDate(r.clearedAt)} index={i} size={52} />
+                  <span className="text-center text-[13px] text-ink-muted">{DESK_SHORT[k]}</span>
+                </div>
+              );
+            })}
           </div>
-        </div>
+        </Panel>
+      )}
 
-        {/* Certificate Header */}
-        <div className="text-center border-b-2 border-slate-200 pb-6 mb-8 relative z-10">
-          <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center mx-auto mb-3 p-1 border-2 border-[#f59e0b] shadow-sm">
-            <svg className="w-10 h-10 text-[#0b2b6b]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-black tracking-wide text-[#0b2b6b] uppercase">
-            BlueCrest University College
-          </h1>
-          <p className="text-xs uppercase tracking-widest text-[#f59e0b] font-bold mt-1">
-            Office of the Registrar & Academic Affairs
-          </p>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            Accredited by GTEC Ghana • Affiliated to University of Education, Winneba (UEW)
-          </p>
-        </div>
-
-        {/* Certificate Body */}
-        <div className="text-center space-y-6 my-8 relative z-10">
-          <p className="text-xs font-serif italic text-slate-600">This is to certify that</p>
-
-          <div>
-            <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight underline decoration-[#f59e0b] decoration-4 underline-offset-8">
-              {profile?.full_name}
-            </h2>
-            <p className="text-xs font-mono font-bold text-slate-600 mt-2">
-              Student ID: {profile?.student_id}
-            </p>
-          </div>
-
-          <p className="text-xs sm:text-sm text-slate-700 max-w-2xl mx-auto leading-relaxed">
-            Has successfully fulfilled all institutional requirements and administrative clearances for the completion of the
-          </p>
-
-          <div className="text-lg sm:text-xl font-bold uppercase tracking-wide text-[#0b2b6b] border-y py-2 border-slate-200 inline-block px-8">
-            {profile?.programme}
-          </div>
-
-          <p className="text-xs text-slate-600">
-            degree program for the 2024/2025 Academic Session.
-          </p>
-        </div>
-
-        {/* Tri-Desk Clearance Signatures Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-8 border-t-2 border-slate-200 mt-10 relative z-10">
-          {records.map((c) => (
-            <div key={c.id} className="text-center">
-              <span className="text-[11px] font-bold text-[#0b2b6b] block uppercase mb-1">
-                {c.desk}
-              </span>
-              <div className="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 py-1 rounded border border-emerald-200 inline-block px-3 mb-2">
-                ✓ CLEARED
-              </div>
-              <p className="text-xs font-serif italic text-slate-800 font-semibold">
-                {c.signed_by || c.officer_name || 'Authorized Signatory'}
-              </p>
-              <p className="text-[10px] text-slate-400">
-                {c.signed_at ? new Date(c.signed_at).toLocaleDateString() : 'Signed & Sealed'}
-              </p>
+      {student && progress?.isFullyCleared && code && (
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.9fr)_minmax(300px,1fr)]">
+          <div className="print-cert-wrap flex min-w-0 justify-center rounded-[18px] bg-navy p-4 sm:p-10">
+            <div ref={wrap} className="print-cert w-full min-w-0 max-w-[760px] overflow-hidden" style={{ height: CERT_H * scale }}>
+              <article
+                className="print-cert-inner relative flex flex-col gap-4 rounded-md border border-[#D7DCE6] bg-white p-[42px] shadow-lift"
+                style={{ width: CERT_W, height: CERT_H, transform: `scale(${scale})`, transformOrigin: 'top left' }}
+                aria-label="Certificate of exit clearance"
+              >
+                <div className="pointer-events-none absolute inset-3 rounded-[3px] border-[1.5px] border-navy" />
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <ExitFlowMark size={30} />
+                    <div className="leading-tight">
+                      <div className="font-display text-base font-semibold text-navy">BlueCrest University College</div>
+                      <div className="text-xs text-ink-muted">Accra, Ghana</div>
+                    </div>
+                  </div>
+                  <div className="tabular text-right text-xs text-ink-muted">No. {code}</div>
+                </div>
+                <div className="flex flex-col gap-1.5 pt-2 text-center">
+                  <div className="text-[13px] font-semibold tracking-[.08em] text-ink-muted">CERTIFICATE OF EXIT CLEARANCE</div>
+                  <div className="font-display text-[34px] font-bold leading-tight tracking-[-0.02em] text-ink">{student.fullName}</div>
+                  <div className="text-[15px] text-ink-muted">
+                    has met the requirements of every office for <strong className="text-ink">{student.programme}</strong>, {student.classOf}
+                  </div>
+                </div>
+                <div className="flex justify-center gap-[22px] pt-1">
+                  {DESK_ORDER.map((k, i) => {
+                    const r = student.clearanceStatus[k];
+                    return (
+                      <div key={k} className="flex w-[64px] flex-col items-center gap-1">
+                        <Stamp state="cleared" initials={officerInitials(r.clearedBy)} date={stampDate(r.clearedAt)} index={i} size={56} />
+                        <span className="text-center text-[11px] leading-tight text-ink-muted">{DESK_SHORT[k]}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mt-auto flex items-end justify-between gap-4">
+                  <div className="flex flex-col gap-1">
+                    <svg viewBox="0 0 150 34" width="150" height="34" aria-hidden="true">
+                      <path d="M4 24c10-14 18-18 22-10s-6 14 2 10 14-18 20-12-2 14 6 10 16-12 24-8 10 6 18 2 20-8 30-6" fill="none" stroke="#12306B" strokeWidth="1.8" strokeLinecap="round" />
+                    </svg>
+                    <div className="border-t border-waiting-dot pt-1 text-xs text-ink-muted">Registrar, {day(student.certificateIssuedAt)}</div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <QR value={verifyUrl || code} size={96} label="QR code that opens this certificate's verification page" />
+                    <div className="max-w-[150px] text-[11.5px] leading-snug text-ink-muted">
+                      Scan the code, or visit
+                      <br />
+                      <strong className="break-all text-ink">{origin.replace(/^https?:\/\//, '')}/verify</strong>
+                    </div>
+                  </div>
+                </div>
+              </article>
             </div>
-          ))}
-        </div>
-
-        {/* Footer Security Hash & Token Metadata */}
-        <div className="pt-8 border-t border-slate-200 mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 relative z-10">
-          <div>
-            <span className="block font-semibold text-slate-700">Digital Verification Hash:</span>
-            <code className="text-[11px] font-mono font-bold text-[#0b2b6b] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-              {verificationHash}
-            </code>
           </div>
 
-          <div className="text-center sm:text-right text-[11px]">
-            <span className="block font-semibold text-slate-700">Conferred Status: 🎓 GRADUATE ALUMNI</span>
-            <span>BlueCrest ExitFlow System Verification Stamp</span>
-          </div>
+          <aside className="flex min-w-0 flex-col gap-6 print:hidden">
+            <Panel className="flex flex-col gap-2.5 p-5">
+              <button onClick={() => window.print()} className={cx(btn.base, btn.md, btn.primary)}>
+                <Icon name="download" size={18} />
+                Download PDF
+              </button>
+              <button onClick={share} className={cx(btn.base, btn.md, btn.secondary)}>
+                <Icon name="share" size={18} />
+                Share verification link
+              </button>
+              <div className="flex flex-col gap-2 pt-2 text-[15px] font-semibold text-ink">
+                Certificate code
+                <div className="flex gap-2">
+                  <input readOnly value={code} aria-label="Certificate code" className="tabular h-11 min-w-0 flex-1 rounded-[10px] border border-line-input px-3 font-normal" />
+                  <button onClick={() => copy(code, 'Code')} aria-label="Copy code" className={cx(btn.base, 'h-11 px-3', btn.secondary)}>
+                    <Icon name="file" size={18} />
+                  </button>
+                </div>
+              </div>
+              <p className="text-[13px] text-ink-muted">“Download PDF” opens your browser’s print window. Choose “Save as PDF”. Employers check the code against BlueCrest’s records, so an edited copy will not pass.</p>
+            </Panel>
+            <Panel>
+              <PanelHeader title="Who checked it">
+                <span className="tabular text-sm text-ink-muted">{checks.data?.length ?? 0} checks</span>
+              </PanelHeader>
+              <ul className="px-[22px] pb-2">
+                {checks.data?.length === 0 && <li className="py-4 text-sm text-ink-muted">Nobody has checked it yet. Share the link or code with employers.</li>}
+                {(checks.data || []).slice(0, 8).map((c) => (
+                  <li key={c.at} className="flex items-center gap-3 border-b border-line-soft py-3 last:border-0">
+                    <Icon name="eye" size={18} className="text-cleared" />
+                    <div className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{c.org}</div>
+                    <span className="tabular whitespace-nowrap text-[13px] text-ink-muted">{relative(c.at)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          </aside>
         </div>
-      </div>
-    </div>
+      )}
+      <Toast message={toast} />
+    </StudentShell>
   );
 }

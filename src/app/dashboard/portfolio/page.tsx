@@ -1,352 +1,347 @@
 ﻿'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import BlueCrestLogo from '@/components/BlueCrestLogo';
+import StudentShell, { useStudent } from '@/components/StudentShell';
+import { Icon } from '@/components/ui/Icon';
+import { Toast } from '@/components/ui/states';
+import { Panel, PanelHeader, Tag, btn, cx } from '@/components/ui/primitives';
+import { calculateClearanceProgress } from '@/lib/clearance-ledger';
+import { api, type Portfolio, type Project } from '@/lib/data';
+import { useToast } from '@/lib/hooks';
+import { firstName } from '@/lib/format';
 
-interface ProjectItem {
-  id: string;
-  title: string;
-  category: string;
-  abstract: string;
-  technologies: string[];
-  liveDemoUrl: string;
-  repoUrl: string;
-  verifiedBySupervisor: boolean;
-  supervisorName: string;
-  benchmarkMetric: string;
-  updatedAt: string;
+const SUGGESTED = ['TypeScript', 'React', 'Next.js', 'Node.js', 'Python', 'PostgreSQL', 'Docker', 'AWS Cloud', 'Tailwind CSS', 'Figma', 'Excel', 'Cybersecurity'];
+const field = 'h-11 w-full rounded-[10px] border border-line-input px-3.5 font-normal text-ink';
+const label = 'flex flex-col gap-2 text-[15px] font-semibold text-ink';
+
+type Draft = Omit<Project, 'id' | 'technologies'> & { id?: string; technologies: string };
+const blankProject: Draft = { title: '', description: '', technologies: '', githubUrl: '', liveUrl: '' };
+
+function Avatar({ size }: { size: number }) {
+  return (
+    <div
+      role="img"
+      aria-label="Profile photo (placeholder)"
+      className="flex-none rounded-full bg-[#5A3A2A] bg-no-repeat"
+      style={{ width: size, height: size, backgroundImage: 'url(/images/placeholder/portrait-studio.jpg)', backgroundPosition: '49% 21%', backgroundSize: '340%' }}
+    />
+  );
 }
 
-export default function GraduatePortfolioPage() {
-  const [mounted, setMounted] = useState(false);
-  const [activeTab, setActiveTab] = useState<'capstone' | 'projects' | 'skills' | 'credentials'>('capstone');
-  const [copiedLink, setCopiedLink] = useState(false);
+export default function PortfolioPage() {
+  const { student, error, reload } = useStudent();
+  const { toast, notify } = useToast();
+  const [p, setP] = useState<Portfolio | null>(null);
+  const [saved, setSaved] = useState<string>('');
+  const [skill, setSkill] = useState('');
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
+  const load = async (id: string) => {
+    const data = await api.portfolio(id);
+    setP(data);
+    setSaved(JSON.stringify(data));
+  };
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    if (student?.id) load(student.id);
+  }, [student?.id]);
 
-  const projects: ProjectItem[] = [
-    {
-      id: 'proj-01',
-      title: 'ExitFlow: Autonomous Exit Clearance & Graduate Portfolio System',
-      category: 'Final Year Capstone Project',
-      abstract:
-        'A reactive multi-desk institutional clearance and graduate credential verification platform utilizing discrete Jaccard skill alignment and zero-knowledge verification tokens.',
-      technologies: ['Next.js 14', 'TypeScript', 'Tailwind CSS', 'HTML5 BroadcastChannel', 'Set Theory Math'],
-      liveDemoUrl: 'https://bluecrest-exitflow.vercel.app',
-      repoUrl: 'https://github.com/ADOdevworks/bluecrest-system',
-      verifiedBySupervisor: true,
-      supervisorName: 'Dr. Samuel Quaye (Supervisor Approved)',
-      benchmarkMetric: '100% Automated Multi-Desk Signoff & Sub-250ms TTI',
-      updatedAt: 'Apr 2025',
-    },
-    {
-      id: 'proj-02',
-      title: 'Intelligent Academic Timetable & Examination Allocator',
-      category: 'Departmental Research Project',
-      abstract:
-        'Constraint-satisfaction scheduling engine optimizing lecture hall utility, faculty availability, and student cohort overlaps for tertiary colleges.',
-      technologies: ['React', 'TypeScript', 'Python', 'FastAPI', 'Genetic Algorithms'],
-      liveDemoUrl: 'https://github.com/ADOdevworks/bluecrest-system',
-      repoUrl: 'https://github.com/ADOdevworks/bluecrest-system',
-      verifiedBySupervisor: true,
-      supervisorName: 'Mr. Godson (Academic Registry Verified)',
-      benchmarkMetric: '98.4% Conflict Reduction Across 42 Cohorts',
-      updatedAt: 'Jan 2025',
-    },
-    {
-      id: 'proj-03',
-      title: 'Automated CI/CD Tertiary Deployment Engine',
-      category: 'Cloud Infrastructure System',
-      abstract:
-        'Zero-downtime continuous deployment pipeline integrated with automated linting, unit testing, and edge CDN distribution for university portals.',
-      technologies: ['Docker', 'GitHub Actions', 'Vercel Edge', 'Node.js', 'Bash'],
-      liveDemoUrl: 'https://github.com/ADOdevworks/bluecrest-system',
-      repoUrl: 'https://github.com/ADOdevworks/bluecrest-system',
-      verifiedBySupervisor: true,
-      supervisorName: 'School of Technology Audit',
-      benchmarkMetric: '100% Automated Deployment Success Rate',
-      updatedAt: 'Mar 2025',
-    },
-  ];
+  const dirty = p && JSON.stringify(p) !== saved;
+  const set = (patch: Partial<Portfolio>) => setP((cur) => (cur ? { ...cur, ...patch } : cur));
 
-  const candidate = {
-    name: 'Ayornu Derrick Otu',
-    indexNumber: '300622032480',
-    programme: 'BSc Information Technology',
-    school: 'School of Technology',
-    institution: 'BlueCrest University College Ghana',
-    classYear: 'Class of 2025',
-    cgpa: '3.88 / 4.00',
-    honours: 'First Class Honours (Distinction)',
-    verificationToken: 'BCUC-CLR-300622032480-2025-VALID',
-    skills: [
-      'Next.js 14 / React',
-      'TypeScript / JavaScript',
-      'Tailwind CSS / UI Engineering',
-      'Node.js / Express',
-      'Python / Discrete Mathematics',
-      'PostgreSQL / SQLite',
-      'System Architecture & Security',
-      'Git / CI/CD DevOps',
-    ],
+  const addSkill = (s: string) => {
+    const clean = s.trim();
+    if (!p || !clean || p.skills.some((x) => x.toLowerCase() === clean.toLowerCase())) return setSkill('');
+    set({ skills: [...p.skills, clean] });
+    setSkill('');
   };
 
-  const handleCopyShareLink = () => {
-    if (typeof window !== 'undefined') {
-      navigator.clipboard.writeText(window.location.href);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2500);
+  const save = async () => {
+    if (!p) return;
+    setBusy(true);
+    setSaveError(null);
+    try {
+      await api.savePortfolio(p);
+      setSaved(JSON.stringify(p));
+      notify('Portfolio saved');
+    } catch (e: any) {
+      setSaveError(e.message);
+    } finally {
+      setBusy(false);
     }
   };
 
-  if (!mounted) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-500 font-sans">
-        Loading Graduate Portfolio...
-      </div>
-    );
-  }
+  const saveProject = async () => {
+    if (!student || !draft || !draft.title.trim()) return;
+    const pr = { ...draft, title: draft.title.trim(), technologies: draft.technologies.split(',').map((t) => t.trim()).filter(Boolean) };
+    if (draft.id) await api.updateProject(student.id, pr as Project);
+    else await api.addProject(student.id, pr);
+    setDraft(null);
+    const fresh = await api.portfolio(student.id);
+    setP((cur) => (cur ? { ...cur, projects: fresh.projects } : fresh));
+    setSaved((s) => JSON.stringify({ ...JSON.parse(s), projects: fresh.projects }));
+    notify(draft.id ? 'Project updated' : 'Project added');
+  };
+
+  const removeProject = async (id: string) => {
+    if (!student) return;
+    await api.deleteProject(student.id, id);
+    const fresh = await api.portfolio(student.id);
+    setP((cur) => (cur ? { ...cur, projects: fresh.projects } : fresh));
+    setSaved((s) => JSON.stringify({ ...JSON.parse(s), projects: fresh.projects }));
+    notify('Project removed');
+  };
+
+  const cleared = student ? calculateClearanceProgress(student).isFullyCleared : false;
+  const publicHref = student ? `/portfolio/${student.indexNumber}` : '#';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-16">
-      {/* Top Navigation */}
-      <header className="bg-[#0b2b6b] text-white shadow-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <BlueCrestLogo variant="shield" size="sm" showText={true} />
-            <span className="hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded bg-blue-900 text-amber-300 border border-blue-700">
-              Verified Graduate Portfolio
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3 text-xs">
-            <button
-              onClick={handleCopyShareLink}
-              className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-3 py-1.5 rounded transition shadow flex items-center gap-1.5"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-              </svg>
-              {copiedLink ? 'Link Copied!' : 'Share Portfolio'}
-            </button>
-            <Link
-              href="/dashboard/student"
-              className="bg-blue-900 hover:bg-blue-800 text-white font-medium px-3 py-1.5 rounded transition border border-blue-700"
-            >
-              Student Portal &rarr;
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-        {/* Candidate Banner */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="flex items-start gap-4">
-              <div className="w-16 h-16 rounded-full bg-[#0b2b6b] text-amber-400 font-extrabold text-2xl flex items-center justify-center shadow border-2 border-amber-400 shrink-0">
-                AD
-              </div>
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-xl sm:text-2xl font-black text-[#0b2b6b]">{candidate.name}</h1>
-                  <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-0.5 rounded-full border border-emerald-300">
-                    Exit Clearance Verified
+    <StudentShell
+      student={student}
+      error={error}
+      onRetry={reload}
+      title="Portfolio"
+      subtitle="What employers see when they scan your certificate"
+      actions={
+        <>
+          {p && (p.isPublic ? <Tag tone="cleared">Public</Tag> : <Tag tone="gray">Hidden</Tag>)}
+          <Link href={publicHref} className={cx(btn.base, btn.sm, btn.secondary)} target="_blank">
+            <Icon name="eye" size={18} />
+            View public page
+          </Link>
+          <button onClick={save} disabled={!dirty || busy} className={cx(btn.base, btn.sm, btn.primary)}>
+            {busy ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}
+          </button>
+        </>
+      }
+    >
+      {saveError && <p role="alert" className="rounded-xl border border-danger-line bg-danger-bg px-4 py-3 text-danger">{saveError}</p>}
+      {student && p && (
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)]">
+          <div className="flex min-w-0 flex-col gap-6">
+            <Panel>
+              <PanelHeader title="About you" />
+              <div className="flex flex-col gap-4 p-5 sm:p-[22px]">
+                <div className="flex items-center gap-4">
+                  <Avatar size={72} />
+                  <p className="text-sm text-ink-muted">Your photo comes from your student ID record. Ask Student Affairs to update it.</p>
+                </div>
+                <label className={label}>
+                  Headline
+                  <input className={field} value={p.headline} maxLength={90} onChange={(e) => set({ headline: e.target.value })} placeholder="For example: Accountant who loves clean numbers" />
+                </label>
+                <label className={label}>
+                  <span>
+                    Short bio <span className="font-normal text-ink-muted">{p.bio.length} of 400 characters</span>
                   </span>
-                </div>
-                <p className="text-sm font-semibold text-slate-700 mt-0.5">
-                  {candidate.programme} &bull; {candidate.school}
-                </p>
-                <p className="text-xs text-slate-500 mt-1">
-                  Index No: <span className="font-mono font-bold text-slate-700">{candidate.indexNumber}</span> &bull; Standing: <span className="font-bold text-amber-600">{candidate.honours} (GPA: {candidate.cgpa})</span>
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs md:text-right shrink-0">
-              <span className="text-slate-500 block">Cryptographic Verification Token:</span>
-              <span className="font-mono font-bold text-[#0b2b6b] block text-xs mt-0.5 select-all">
-                {candidate.verificationToken}
-              </span>
-              <Link
-                href={`/verify?token=${candidate.verificationToken}`}
-                className="text-xs text-blue-700 hover:text-blue-900 font-semibold underline mt-1 inline-block"
-              >
-                Inspect Public Authenticator &rarr;
-              </Link>
-            </div>
-          </div>
-
-          {/* Navigation Tabs */}
-          <div className="flex border-b border-slate-200 mt-6 gap-2 sm:gap-4 text-xs font-bold">
-            <button
-              onClick={() => setActiveTab('capstone')}
-              className={`pb-2.5 px-2 transition border-b-2 ${
-                activeTab === 'capstone'
-                  ? 'border-[#0b2b6b] text-[#0b2b6b]'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              Featured Capstone
-            </button>
-            <button
-              onClick={() => setActiveTab('projects')}
-              className={`pb-2.5 px-2 transition border-b-2 ${
-                activeTab === 'projects'
-                  ? 'border-[#0b2b6b] text-[#0b2b6b]'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              Project Repository ({projects.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('skills')}
-              className={`pb-2.5 px-2 transition border-b-2 ${
-                activeTab === 'skills'
-                  ? 'border-[#0b2b6b] text-[#0b2b6b]'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              Technical Skills & Competencies
-            </button>
-          </div>
-        </div>
-
-        {/* Tab 1: Capstone */}
-        {activeTab === 'capstone' && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-              <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
-                <div className="space-y-3 max-w-3xl">
-                  <div className="flex items-center gap-2">
-                    <span className="bg-amber-100 text-amber-900 text-xs font-bold px-2 py-0.5 rounded border border-amber-300">
-                      BSc IT Final Year Project
-                    </span>
-                    <span className="text-xs text-slate-400">&bull;</span>
-                    <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1">
-                      <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                      </svg>
-                      {projects[0].supervisorName}
-                    </span>
-                  </div>
-
-                  <h2 className="text-xl font-bold text-[#0b2b6b]">{projects[0].title}</h2>
-                  <p className="text-sm text-slate-600 leading-relaxed text-justify">
-                    {projects[0].abstract}
-                  </p>
-
-                  <div>
-                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                      Core Technology Stack & Paradigms:
-                    </h3>
-                    <div className="flex flex-wrap gap-1.5">
-                      {projects[0].technologies.map((tech) => (
-                        <span key={tech} className="bg-slate-100 text-slate-800 text-xs font-medium px-2.5 py-1 rounded border border-slate-200">
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="bg-blue-50 border-l-4 border-[#0b2b6b] p-3 text-xs text-blue-950 font-medium">
-                    <strong>Measured Performance Benchmark:</strong> {projects[0].benchmarkMetric}
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-2 shrink-0 lg:w-48">
-                  <a
-                    href={projects[0].liveDemoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full bg-[#0b2b6b] hover:bg-blue-900 text-white font-bold text-xs py-2.5 px-4 rounded text-center transition shadow flex items-center justify-center gap-2"
-                  >
-                    <span>Launch Live Demo</span>
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                    </svg>
-                  </a>
-                  <a
-                    href={projects[0].repoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs py-2.5 px-4 rounded text-center transition border border-slate-300 flex items-center justify-center gap-2"
-                  >
-                    <span>GitHub Repository</span>
-                    <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
-                      <path fillRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clipRule="evenodd" />
-                    </svg>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Tab 2: All Projects */}
-        {activeTab === 'projects' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {projects.map((proj) => (
-              <div key={proj.id} className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between text-xs mb-2">
-                    <span className="font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                      {proj.category}
-                    </span>
-                    <span className="text-slate-400 font-mono">{proj.updatedAt}</span>
-                  </div>
-                  <h3 className="font-bold text-slate-900 text-base mb-2">{proj.title}</h3>
-                  <p className="text-xs text-slate-600 line-clamp-3 mb-4 leading-relaxed">
-                    {proj.abstract}
-                  </p>
-                  <div className="flex flex-wrap gap-1 mb-4">
-                    {proj.technologies.slice(0, 4).map((tech) => (
-                      <span key={tech} className="bg-slate-100 text-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded">
-                        {tech}
+                  <textarea rows={4} maxLength={400} className="rounded-[10px] border border-line-input px-3.5 py-3 font-normal text-ink" value={p.bio} onChange={(e) => set({ bio: e.target.value })} />
+                </label>
+                <div className={label}>
+                  <span>
+                    Skills <span className="font-normal text-ink-muted">Used to match you with jobs</span>
+                  </span>
+                  <div className="flex flex-wrap gap-2 rounded-[10px] border border-line-input p-2">
+                    {p.skills.map((s) => (
+                      <span key={s} className="inline-flex items-center gap-1.5 rounded-full bg-waiting-bg py-1 pl-3 pr-2 text-sm font-medium text-navy">
+                        {s}
+                        <button aria-label={`Remove ${s}`} onClick={() => set({ skills: p.skills.filter((x) => x !== s) })} className="flex rounded-full p-0.5 hover:bg-white">
+                          <Icon name="x" size={14} />
+                        </button>
                       </span>
                     ))}
+                    <input
+                      aria-label="Add a skill"
+                      placeholder="Add a skill and press Enter"
+                      value={skill}
+                      onChange={(e) => setSkill(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ',') {
+                          e.preventDefault();
+                          addSkill(skill);
+                        }
+                      }}
+                      className="h-8 min-w-[160px] flex-1 border-0 px-1 font-normal outline-offset-0"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 text-sm font-normal">
+                    {SUGGESTED.filter((s) => !p.skills.some((x) => x.toLowerCase() === s.toLowerCase()))
+                      .slice(0, 6)
+                      .map((s) => (
+                        <button key={s} onClick={() => addSkill(s)} className="rounded-full border border-dashed border-line-input px-2.5 py-0.5 text-ink-muted hover:border-navy hover:text-navy">
+                          + {s}
+                        </button>
+                      ))}
                   </div>
                 </div>
+              </div>
+            </Panel>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="text-emerald-700 font-semibold text-[11px] truncate max-w-[200px]">
-                    &bull; {proj.supervisorName}
-                  </span>
-                  <a
-                    href={proj.repoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#0b2b6b] hover:text-blue-800 font-bold"
-                  >
-                    View Code &rarr;
-                  </a>
+            <Panel>
+              <PanelHeader title="Projects">
+                {!draft && (
+                  <button onClick={() => setDraft(blankProject)} className={cx(btn.base, btn.sm, btn.secondary)}>
+                    <Icon name="plus" size={18} />
+                    Add project
+                  </button>
+                )}
+              </PanelHeader>
+              <div className="px-5 pb-2 pt-1 sm:px-[22px]">
+                {draft && (
+                  <div className="my-3 flex flex-col gap-3 rounded-xl border border-line bg-canvas p-4">
+                    <label className={label}>
+                      Project title
+                      <input className={field} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+                    </label>
+                    <label className={label}>
+                      What it is
+                      <input className={field} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder="Final-year project, internship work, club project…" />
+                    </label>
+                    <label className={label}>
+                      Tools used <span className="font-normal text-ink-muted">Separate with commas</span>
+                      <input className={field} value={draft.technologies} onChange={(e) => setDraft({ ...draft, technologies: e.target.value })} />
+                    </label>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className={label}>
+                        Code link
+                        <input className={field} value={draft.githubUrl || ''} onChange={(e) => setDraft({ ...draft, githubUrl: e.target.value })} placeholder="https://github.com/…" />
+                      </label>
+                      <label className={label}>
+                        Live link
+                        <input className={field} value={draft.liveUrl || ''} onChange={(e) => setDraft({ ...draft, liveUrl: e.target.value })} placeholder="https://…" />
+                      </label>
+                    </div>
+                    <div className="flex gap-2.5">
+                      <button onClick={saveProject} disabled={!draft.title.trim()} className={cx(btn.base, btn.md, btn.primary)}>
+                        {draft.id ? 'Save project' : 'Add project'}
+                      </button>
+                      <button onClick={() => setDraft(null)} className={cx(btn.base, btn.md, btn.ghost)}>
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {p.projects.length === 0 && !draft && <p className="py-5 text-ink-muted">No projects yet. Add your final-year project first; employers look for it.</p>}
+                {p.projects.map((pr) => (
+                  <div key={pr.id} className="flex items-start gap-3 border-b border-line-soft py-3.5 last:border-0">
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <h3 className="font-semibold text-ink">{pr.title}</h3>
+                      <span className="text-sm text-ink-muted">
+                        {pr.description}
+                        {pr.technologies.length ? `${/[.!?]$/.test(pr.description) ? '' : '.'} ${pr.technologies.join(', ')}` : ''}
+                      </span>
+                      {(pr.githubUrl || pr.liveUrl) && (
+                        <span className="flex items-center gap-1.5 text-sm">
+                          <Icon name="link" size={16} className="text-ink-muted" />
+                          <a href={pr.liveUrl || pr.githubUrl} target="_blank" rel="noreferrer" className="truncate text-navy">
+                            {(pr.liveUrl || pr.githubUrl || '').replace(/^https?:\/\//, '')}
+                          </a>
+                        </span>
+                      )}
+                    </div>
+                    <button onClick={() => setDraft({ ...pr, technologies: pr.technologies.join(', ') })} aria-label={`Edit ${pr.title}`} className={cx(btn.base, btn.sm, btn.ghost)}>
+                      <Icon name="edit" size={18} />
+                    </button>
+                    <button onClick={() => removeProject(pr.id)} aria-label={`Remove ${pr.title}`} className={cx(btn.base, btn.sm, btn.ghost)}>
+                      <Icon name="x" size={18} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+
+            <Panel>
+              <PanelHeader title="Links and CV" />
+              <div className="grid gap-4 p-5 sm:grid-cols-2 sm:p-[22px]">
+                <label className={label}>
+                  GitHub
+                  <input className={field} value={p.github} onChange={(e) => set({ github: e.target.value })} placeholder="github.com/yourname" />
+                </label>
+                <label className={label}>
+                  LinkedIn
+                  <input className={field} value={p.linkedin} onChange={(e) => set({ linkedin: e.target.value })} placeholder="linkedin.com/in/yourname" />
+                </label>
+                <div className="flex items-center gap-3 rounded-xl border border-line px-3.5 py-3 sm:col-span-2">
+                  <Icon name="file" size={22} className="text-navy" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-semibold text-ink">{p.cvName || 'No CV added'}</div>
+                    <div className="text-[13px] text-ink-muted">PDF up to 5 MB</div>
+                  </div>
+                  <label className={cx(btn.base, btn.sm, btn.secondary, 'cursor-pointer')}>
+                    {p.cvName ? 'Replace' : 'Add CV'}
+                    <input type="file" accept=".pdf" className="sr-only" onChange={(e) => e.target.files?.[0] && set({ cvName: e.target.files[0].name })} />
+                  </label>
                 </div>
               </div>
-            ))}
+            </Panel>
           </div>
-        )}
 
-        {/* Tab 3: Skills */}
-        {activeTab === 'skills' && (
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-            <h2 className="text-base font-bold text-[#0b2b6b] mb-4">Verified Technical Competencies</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-              {candidate.skills.map((skill) => (
-                <div key={skill} className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-center">
-                  <span className="text-xs font-bold text-slate-800 block">{skill}</span>
-                  <span className="text-[10px] text-emerald-600 font-semibold block mt-1">
-                    &bull; Verified by School of Technology
-                  </span>
-                </div>
-              ))}
+          <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-6">
+            <div className="flex justify-between gap-3 text-sm text-ink-muted">
+              <span>Live preview</span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <Icon name="link" size={16} />
+                <span className="truncate">/portfolio/{student.indexNumber}</span>
+              </span>
             </div>
-          </div>
-        )}
-      </main>
-    </div>
+            <Panel className="overflow-hidden">
+              <div className="h-[120px] bg-navy bg-cover" style={{ backgroundImage: 'url(/images/placeholder/signin-crowd.jpg)', backgroundPosition: 'center 30%' }} />
+              <div className="flex flex-col gap-3 px-[22px] pb-[22px]">
+                <div className="-mt-[42px] w-fit rounded-full border-4 border-white">
+                  <Avatar size={76} />
+                </div>
+                <div>
+                  <div className="font-display text-[21px] font-semibold text-ink">{student.fullName}</div>
+                  <div className="text-sm text-ink-muted">{p.headline || student.programme}</div>
+                </div>
+                {cleared ? (
+                  <span className="self-start">
+                    <Tag tone="cleared">Cleared by BlueCrest</Tag>
+                  </span>
+                ) : (
+                  <span className="self-start">
+                    <Tag tone="waiting">Clearance in progress</Tag>
+                  </span>
+                )}
+                <div className="flex flex-wrap gap-1.5">
+                  {p.skills.slice(0, 6).map((s) => (
+                    <span key={s} className="rounded-full bg-waiting-bg px-2.5 py-0.5 text-[13px] font-medium text-navy">
+                      {s}
+                    </span>
+                  ))}
+                </div>
+                {p.projects[0] && (
+                  <div className="border-t border-line-soft pt-3 text-sm">
+                    <strong className="text-ink">{p.projects[0].title}</strong>
+                    <div className="text-ink-muted">{p.projects[0].technologies.join(', ')}</div>
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <span className={cx(btn.base, btn.sm, btn.primary, 'flex-1')}>Email {firstName(student.fullName)}</span>
+                  {p.cvName && <span className={cx(btn.base, btn.sm, btn.secondary, 'flex-1')}>Download CV</span>}
+                </div>
+              </div>
+            </Panel>
+            <Panel className="flex items-center justify-between gap-4 p-5">
+              <div>
+                <h3 className="font-semibold text-ink">Show my portfolio publicly</h3>
+                <div className="text-sm text-ink-muted">Turn off to hide it from employers</div>
+              </div>
+              <button
+                role="switch"
+                aria-checked={p.isPublic}
+                aria-label="Public portfolio"
+                onClick={() => set({ isPublic: !p.isPublic })}
+                className={cx('relative h-[26px] w-[46px] flex-none rounded-full transition-colors', p.isPublic ? 'bg-cleared' : 'bg-[#C9D0DC]')}
+              >
+                <span className={cx('absolute top-[3px] h-5 w-5 rounded-full bg-white transition-all', p.isPublic ? 'left-[23px]' : 'left-[3px]')} />
+              </button>
+            </Panel>
+          </aside>
+        </div>
+      )}
+      <Toast message={toast} />
+    </StudentShell>
   );
 }

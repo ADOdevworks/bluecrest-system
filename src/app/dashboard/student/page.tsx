@@ -1,613 +1,244 @@
 ﻿'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import BlueCrestLogo from '@/components/BlueCrestLogo';
-import {
-  StudentProfile,
-  getActiveCandidate,
-  subscribeToLedgerSync,
-  calculateClearanceProgress,
-  sanitizeCandidate,
-  DESK_METADATA,
-  ClearanceDeskKey,
-} from '@/lib/clearance-ledger';
-import {
-  JobOpening,
-  StudentPortfolio,
-  getStoredJobs,
-  getStudentPortfolio,
-  calculateMatchScore,
-  addSkillToPortfolio,
-  removeSkillFromPortfolio,
-  addProjectToPortfolio,
-  deleteProjectFromPortfolio,
-  formatGHS,
-  INITIAL_PORTFOLIO,
-} from '@/lib/job-matching';
+import StudentShell, { useStudent } from '@/components/StudentShell';
+import { Icon } from '@/components/ui/Icon';
+import { Stamp, officerInitials, stampDate, stampStateOf } from '@/components/ui/Stamp';
+import { Panel, PanelHeader, Tag, btn, cx } from '@/components/ui/primitives';
+import { DESK_METADATA, DESK_ORDER, DESK_SHORT, calculateClearanceProgress, deskView } from '@/lib/clearance-ledger';
+import { api } from '@/lib/data';
+import { useLive } from '@/lib/hooks';
+import { calculateMatchScore } from '@/lib/job-matching';
+import { firstName, greeting, officerName, when } from '@/lib/format';
 
-const SUGGESTIONS = ['TypeScript', 'Next.js', 'React', 'Python', 'PostgreSQL', 'Docker', 'AWS Cloud', 'Tailwind CSS', 'Cybersecurity', 'RESTful APIs'];
-const DESKS: ClearanceDeskKey[] = ['finance', 'registry', 'affairs', 'alumni'];
+const numberWords = ['None', 'One', 'Two', 'Three', 'Four', 'Five'];
 
-export default function StudentDashboardPage() {
-  const router = useRouter();
-  const [candidate, setCandidate] = useState<StudentProfile | null>(null);
-  const [portfolio, setPortfolio] = useState<StudentPortfolio>(INITIAL_PORTFOLIO);
-  const [jobs, setJobs] = useState<JobOpening[]>([]);
-  const [newSkill, setNewSkill] = useState('');
-  const [toast, setToast] = useState<string | null>(null);
-  const [applied, setApplied] = useState<Record<string, boolean>>({});
+export default function StudentHomePage() {
+  const { student, error, reload } = useStudent();
+  const sid = student?.id;
+  const extras = useLive(sid ? async () => ({ jobs: await api.jobs(), portfolio: await api.portfolio(sid) }) : null, [sid]);
 
-  // Add Project Modal State
-  const [showProjectModal, setShowProjectModal] = useState(false);
-  const [projectTitle, setProjectTitle] = useState('');
-  const [projectDescription, setProjectDescription] = useState('');
-  const [projectTech, setProjectTech] = useState('Next.js, TypeScript, Tailwind CSS');
-  const [projectGithub, setProjectGithub] = useState('https://github.com/ADOdevworks/bluecrest-system');
-  const [projectLive, setProjectLive] = useState('https://bluecrest-exitflow.vercel.app');
+  const matches = useMemo(() => {
+    if (!extras.data) return [];
+    return extras.data.jobs
+      .map((job) => ({ job, m: calculateMatchScore(extras.data!.portfolio.skills, job.requiredSkills) }))
+      .sort((a, b) => b.m.matchPercentage - a.m.matchPercentage)
+      .slice(0, 3);
+  }, [extras.data]);
 
-  const notify = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3000);
-  };
+  const progress = student ? calculateClearanceProgress(student) : null;
+  const holds = student ? DESK_ORDER.filter((k) => student.clearanceStatus[k].status === 'rejected') : [];
+  const waiting = student ? DESK_ORDER.filter((k) => student.clearanceStatus[k].status === 'pending') : [];
+  const portfolio = extras.data?.portfolio;
 
-  const refresh = () => {
-    try {
-      const active = getActiveCandidate();
-      const safe = sanitizeCandidate(active);
-      setCandidate(safe);
-      setPortfolio(getStudentPortfolio(safe.id) || INITIAL_PORTFOLIO);
-      setJobs(getStoredJobs() || []);
-    } catch (e) {
-      console.warn('Student portal refresh handled safely:', e);
-    }
-  };
-
-  useEffect(() => {
-    refresh();
-    const unsubscribe = subscribeToLedgerSync(() => refresh());
-    return () => unsubscribe();
-  }, [router]);
-
-  const onAddSkill = (skill: string) => {
-    const s = skill.trim();
-    if (!s || !candidate) return;
-    const updated = addSkillToPortfolio(candidate.id, s);
-    setPortfolio(updated);
-    setNewSkill('');
-    notify(`Added skill: "${s}"`);
-  };
-
-  const onRemoveSkill = (skill: string) => {
-    if (!candidate) return;
-    const updated = removeSkillFromPortfolio(candidate.id, skill);
-    setPortfolio(updated);
-    notify(`Removed skill: "${skill}"`);
-  };
-
-  const handleCreateProject = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!candidate || !projectTitle.trim()) return;
-
-    const techArray = projectTech.split(',').map((t) => t.trim()).filter(Boolean);
-
-    const updated = addProjectToPortfolio(candidate.id, {
-      title: projectTitle.trim(),
-      description: projectDescription.trim() || 'Institutional final-year capstone project artifact.',
-      technologies: techArray.length > 0 ? techArray : ['Web Development'],
-      githubUrl: projectGithub.trim() || undefined,
-      liveUrl: projectLive.trim() || undefined,
-    });
-
-    setPortfolio(updated);
-    setProjectTitle('');
-    setProjectDescription('');
-    setShowProjectModal(false);
-    notify(`Capstone project "${projectTitle}" added to showcase!`);
-  };
-
-  const handleDeleteProject = (projId: string) => {
-    if (!candidate) return;
-    const updated = deleteProjectFromPortfolio(candidate.id, projId);
-    setPortfolio(updated);
-    notify('Project removed from portfolio showcase');
-  };
-
-  if (!candidate) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-[#0b2b6b] border-t-amber-500 rounded-full animate-spin" />
-      </div>
-    );
+  let headline = '';
+  if (student && progress) {
+    if (progress.isFullyCleared) headline = 'All five offices have cleared you. Your certificate is ready.';
+    else if (progress.approvedCount === 4) headline = `Four of five offices have cleared you. Only ${DESK_METADATA[holds[0] || waiting[0]].name} is left.`;
+    else if (progress.approvedCount === 0) headline = 'Your clearance is open. The five offices are reviewing you now.';
+    else headline = `${numberWords[progress.approvedCount]} of five offices have cleared you so far.`;
   }
-
-  const clearance = calculateClearanceProgress(candidate);
-  const skills = Array.isArray(portfolio?.skills) ? portfolio.skills : [];
-  const projects = Array.isArray(portfolio?.projects) ? portfolio.projects : [];
+  const firstHold = holds[0] && student ? student.clearanceStatus[holds[0]] : null;
+  const pct = (n: number) => `${(n / DESK_ORDER.length) * 100}%`;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-16">
-      {toast && (
-        <div className="fixed top-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-lg shadow-xl text-xs flex items-center gap-2 border border-slate-700 animate-fade-in">
-          <span className="text-amber-400 font-bold">✓</span>
-          <span>{toast}</span>
+    <StudentShell
+      student={student}
+      error={error}
+      onRetry={reload}
+      title={student ? `${greeting()}, ${firstName(student.fullName)}` : 'Home'}
+      subtitle={student ? `${student.programme}, ${student.classOf}` : undefined}
+      actions={
+        progress?.isFullyCleared ? (
+          <Link href="/dashboard/certificate" className={cx(btn.base, btn.sm, btn.success)}>
+            <Icon name="download" size={18} />
+            Certificate
+          </Link>
+        ) : (
+          <button className={cx(btn.base, btn.sm, btn.primary)} disabled title="Available when all five offices have cleared you">
+            <Icon name="download" size={18} />
+            Certificate
+          </button>
+        )
+      }
+    >
+      {student && progress && (
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.75fr)_minmax(300px,1fr)]">
+          <div className="flex min-w-0 flex-col gap-6">
+            <Panel className="overflow-hidden">
+              <div className="flex flex-wrap items-center gap-7 p-5 sm:p-[26px]">
+                <div className="flex min-w-[min(320px,100%)] flex-1 flex-col gap-2.5">
+                  <span className="self-start">
+                    {holds.length ? (
+                      <Tag tone="hold">{holds.length === 1 ? '1 hold to resolve' : `${holds.length} holds to resolve`}</Tag>
+                    ) : progress.isFullyCleared ? (
+                      <Tag tone="cleared">Fully cleared</Tag>
+                    ) : (
+                      <Tag tone="waiting">{waiting.length === 1 ? '1 office still reviewing' : `${waiting.length} offices still reviewing`}</Tag>
+                    )}
+                  </span>
+                  <p className="font-display text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[26px]">{headline}</p>
+                  {firstHold?.remarks && <p className="text-ink-muted">{firstHold.remarks}</p>}
+                  <div className="flex flex-wrap gap-2.5 pt-1.5">
+                    {holds.length > 0 && (
+                      <Link href={`/dashboard/student/holds/${holds[0]}`} className={cx(btn.base, btn.md, btn.primary)}>
+                        Resolve {DESK_SHORT[holds[0]]} hold
+                      </Link>
+                    )}
+                    {progress.isFullyCleared && (
+                      <Link href="/dashboard/certificate" className={cx(btn.base, btn.md, btn.success)}>
+                        Get my certificate
+                      </Link>
+                    )}
+                    <a href="#offices" className={cx(btn.base, btn.md, btn.ghost)}>
+                      See all offices
+                    </a>
+                  </div>
+                </div>
+                <ul className="flex flex-wrap gap-3.5" aria-label="Office stamps">
+                  {DESK_ORDER.map((k, i) => {
+                    const r = student.clearanceStatus[k];
+                    return (
+                      <li key={k} className="flex w-[72px] flex-col items-center gap-2">
+                        <Stamp state={stampStateOf(r)} initials={officerInitials(r.clearedBy)} date={stampDate(r.clearedAt)} index={i} size={64} />
+                        <span className={cx('text-center text-[13px] leading-tight', r.status === 'rejected' ? 'text-hold-ink' : 'text-ink-muted')}>{DESK_SHORT[k]}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+              <div className="flex h-1.5" aria-hidden="true">
+                <span className="bg-cleared" style={{ width: pct(progress.approvedCount) }} />
+                <span className="bg-[#F2B57A]" style={{ width: pct(holds.length) }} />
+              </div>
+            </Panel>
+
+            <Panel>
+              <div id="offices" className="scroll-mt-6" />
+              <PanelHeader title="Clearance by office">
+                <span className="text-sm text-ink-muted">Updates live</span>
+              </PanelHeader>
+              <ul className="divide-y divide-line-soft">
+                {DESK_ORDER.map((k, i) => {
+                  const r = student.clearanceStatus[k];
+                  const state = stampStateOf(r);
+                  const view = deskView(r);
+                  return (
+                    <li key={k} className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-x-4 gap-y-2 px-5 py-4 sm:grid-cols-[56px_minmax(0,1fr)_auto_minmax(0,170px)] sm:px-[22px]">
+                      <Stamp state={state} initials={officerInitials(r.clearedBy)} date={stampDate(r.clearedAt)} index={i} size={48} />
+                      <div className="min-w-0">
+                        <div className="font-semibold text-ink">{DESK_METADATA[k].name}</div>
+                        <div className={cx('text-sm', state === 'hold' ? 'text-hold-ink' : 'text-ink-muted')}>{r.remarks || 'Waiting for the office to review.'}</div>
+                      </div>
+                      <div className="col-start-2 sm:col-start-auto">
+                        {view === 'cleared' ? (
+                          <Tag tone="cleared">Cleared</Tag>
+                        ) : view === 'resubmitted' ? (
+                          <Tag tone="resubmitted">Sent, awaiting office</Tag>
+                        ) : view === 'hold' ? (
+                          <Tag tone="hold">On hold</Tag>
+                        ) : (
+                          <Tag tone="waiting">Waiting</Tag>
+                        )}
+                      </div>
+                      <div className="col-start-2 text-sm text-ink-muted sm:col-start-auto">
+                        <div className="text-ink-body">{officerName(r.clearedBy) || officerName(DESK_METADATA[k].officerName)}</div>
+                        <div className="tabular whitespace-nowrap">{when(r.clearedAt || r.heldAt)}</div>
+                        {state === 'hold' && (
+                          <Link className="font-semibold text-navy" href={`/dashboard/student/holds/${k}`}>
+                            {view === 'resubmitted' ? 'See what you sent' : 'Fix this'}
+                          </Link>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Panel>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-6">
+            <Panel>
+              <PanelHeader title="Next steps" />
+              <ol className="px-[22px] pb-3.5 pt-2">
+                <li className="flex items-center gap-3 border-b border-line-soft py-2.5">
+                  <Icon name={portfolio?.projects.length ? 'check' : 'user'} className={portfolio?.projects.length ? 'text-cleared' : 'text-waiting-dot'} />
+                  {portfolio?.projects.length ? (
+                    <span className="text-ink-muted line-through">Publish your portfolio</span>
+                  ) : (
+                    <Link href="/dashboard/portfolio" className="font-semibold text-navy">
+                      Publish your portfolio
+                    </Link>
+                  )}
+                </li>
+                {holds.map((k) => (
+                  <li key={k} className="flex items-center gap-3 border-b border-line-soft py-2.5">
+                    <Icon name="hold" className="text-hold" />
+                    <Link href={`/dashboard/student/holds/${k}`} className="font-semibold text-navy">
+                      Clear the {DESK_SHORT[k]} hold
+                    </Link>
+                  </li>
+                ))}
+                <li className="flex items-center gap-3 border-b border-line-soft py-2.5">
+                  <Icon name="award" className={progress.isFullyCleared ? 'text-cleared' : 'text-waiting-dot'} />
+                  {progress.isFullyCleared ? (
+                    <Link href="/dashboard/certificate" className="font-semibold text-navy">
+                      Download your certificate
+                    </Link>
+                  ) : (
+                    <span>Download your certificate</span>
+                  )}
+                </li>
+                <li className="flex items-center gap-3 py-2.5">
+                  <Icon name="users" className="text-waiting-dot" />
+                  <span>Collect your gown before congregation</span>
+                </li>
+              </ol>
+            </Panel>
+
+            <Panel>
+              <PanelHeader title="Jobs that fit your skills">
+                <Link href="/dashboard/jobs" className="text-sm font-semibold text-navy">
+                  All {extras.data?.jobs.length ?? ''}
+                </Link>
+              </PanelHeader>
+              <div className="px-[22px] pb-2.5 pt-1">
+                {extras.data && matches.length === 0 && <p className="py-3 text-sm text-ink-muted">No openings yet. Alumni & Careers posts new ones every week.</p>}
+                {matches.map(({ job, m }) => (
+                  <Link key={job.id} href="/dashboard/jobs" className="block border-b border-line-soft py-3 last:border-0">
+                    <div className="font-semibold text-ink">{job.title}</div>
+                    <div className="text-sm text-ink-muted">
+                      {job.company}, {job.location}
+                    </div>
+                    <div className="pt-0.5 text-[13px] font-semibold text-cleared-ink">
+                      You have {m.matchedSkills.length} of {job.requiredSkills.length} skills asked for
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </Panel>
+
+            <Panel className="flex items-center gap-4 p-5">
+              <div
+                role="img"
+                aria-label="Profile photo (placeholder)"
+                className="h-16 w-16 flex-none rounded-xl bg-[#5A3A2A] bg-no-repeat"
+                style={{ backgroundImage: 'url(/images/placeholder/portrait-studio.jpg)', backgroundPosition: '49% 21%', backgroundSize: '340%' }}
+              />
+              <div className="flex flex-col gap-0.5">
+                <h3 className="font-semibold text-ink">{portfolio?.projects.length && portfolio.isPublic ? 'Your portfolio is live' : 'Your portfolio is not live yet'}</h3>
+                <span className="text-sm text-ink-muted">
+                  {portfolio?.skills.length ?? 0} skills, {portfolio?.projects.length ?? 0} {portfolio?.projects.length === 1 ? 'project' : 'projects'}
+                </span>
+                <Link href="/dashboard/portfolio" className="text-sm font-semibold text-navy">
+                  Edit portfolio
+                </Link>
+              </div>
+            </Panel>
+          </div>
         </div>
       )}
-
-      {/* Institutional Top Header */}
-      <header className="bg-[#0b2b6b] text-white sticky top-0 z-40 shadow-md">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <BlueCrestLogo className="h-9 w-auto" />
-            <div className="border-l border-blue-800 pl-3">
-              <h1 className="text-sm font-bold text-white leading-tight">ExitFlow Portal</h1>
-              <p className="text-[11px] text-blue-200">BlueCrest University College Ghana</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:block text-right">
-              <p className="text-xs font-bold text-white">{candidate.fullName}</p>
-              <p className="text-[10px] text-amber-300 font-mono">{candidate.indexNumber}</p>
-            </div>
-            <button
-              onClick={() => {
-                localStorage.removeItem('bcuc_exitflow_active_v7');
-                router.push('/login');
-              }}
-              className="px-3 py-1 text-xs bg-blue-900/60 hover:bg-blue-900 rounded border border-blue-700 text-blue-100 transition"
-            >
-              Sign Out
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
-        
-        {/* Candidate Summary Card with Direct Print / PDF Generator */}
-        <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex gap-2 flex-wrap text-[11px] font-bold">
-              <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-900 uppercase">
-                {candidate.academicStanding || 'First Class Honours'}
-              </span>
-              <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900">
-                {candidate.classOf || 'Class of 2025'}
-              </span>
-              <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono">
-                GPA: {typeof candidate.gpa === 'number' ? candidate.gpa.toFixed(2) : '3.88'}
-              </span>
-            </div>
-            <h2 className="text-xl font-black text-slate-900 pt-1">{candidate.fullName}</h2>
-            <p className="text-xs text-slate-500">
-              {candidate.programme} • <span className="font-mono text-slate-700">{candidate.indexNumber}</span> • {candidate.institutionalEmail}
-            </p>
-          </div>
-
-          <div className="flex gap-2 flex-wrap items-center">
-            <button
-              onClick={() => {
-                navigator.clipboard.writeText(`${window.location.origin}/verify/${candidate.id}`);
-                notify('Public verification link copied!');
-              }}
-              className="px-3.5 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg border border-slate-300 transition flex items-center gap-1.5"
-            >
-              <span>🔗</span> Copy Public Link
-            </button>
-
-            {/* Direct Official Certificate & Print Generator Gateway */}
-            <Link
-              href={`/verify/${candidate.id}`}
-              className={`px-4 py-2 text-xs font-bold rounded-lg transition shadow-sm flex items-center gap-1.5 ${
-                clearance.isFullyCleared
-                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                  : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
-              }`}
-            >
-              <span>📜</span>
-              <span>
-                {clearance.isFullyCleared
-                  ? 'Official Certificate (Print PDF) ✓'
-                  : `Provisional Exit Certificate (${clearance.percentage}%)`}
-              </span>
-            </Link>
-          </div>
-        </section>
-
-        {/* Pillar 1: Institutional Clearance Dossier */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-              <span>🏛️</span> Pillar 1: Institutional Clearance Dossier ({clearance.approvedCount}/4 Cleared)
-            </h3>
-            <span
-              className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
-                clearance.isFullyCleared
-                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                  : 'bg-amber-100 text-amber-800 border border-amber-300'
-              }`}
-            >
-              {clearance.isFullyCleared ? 'Fully Certified' : 'In Review'}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {DESKS.map((key) => {
-              const desk = candidate?.clearanceStatus?.[key] || { status: 'pending', remarks: 'Awaiting audit.' };
-              const meta = DESK_METADATA[key] || { name: key, icon: '📋', officerName: 'Officer' };
-              const isApp = desk.status === 'approved';
-              return (
-                <div
-                  key={key}
-                  className={`p-4 rounded-xl border bg-white shadow-sm space-y-2 ${
-                    isApp ? 'border-emerald-300 ring-1 ring-emerald-100' : 'border-slate-200'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xl">{meta.icon}</span>
-                    <span
-                      className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
-                        isApp
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : desk.status === 'rejected'
-                          ? 'bg-rose-100 text-rose-800'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      {desk.status}
-                    </span>
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-900">{meta.name}</h4>
-                    <p className="text-[10px] text-slate-500">{meta.officerName}</p>
-                  </div>
-                  <p className="text-[11px] text-slate-600 italic border-t border-slate-100 pt-2">
-                    &ldquo;{desk.remarks || 'Pending audit.'}&rdquo;
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Pillar 2: Graduate Portfolio Studio (Skills & Capstone Showcase) */}
-        <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div>
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-1.5">
-                <span>💼</span> Pillar 2: Graduate Portfolio Studio & Capstones
-              </h3>
-              <p className="text-xs text-slate-500">
-                Verified competencies and GitHub repository artifacts showcased to hiring employers
-              </p>
-            </div>
-            <button
-              onClick={() => setShowProjectModal(true)}
-              className="px-3.5 py-2 bg-[#0b2b6b] hover:bg-blue-900 text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center gap-1.5 self-start sm:self-auto"
-            >
-              <span>+</span> Add Capstone Artifact
-            </button>
-          </div>
-
-          {/* Add Project Modal */}
-          {showProjectModal && (
-            <div className="p-5 bg-slate-50 border border-slate-300 rounded-xl space-y-4 animate-fade-in">
-              <div className="flex items-center justify-between">
-                <h4 className="text-sm font-bold text-slate-900">Add Capstone Showcase Artifact</h4>
-                <button
-                  onClick={() => setShowProjectModal(false)}
-                  className="text-xs text-slate-400 hover:text-slate-700 font-bold"
-                >
-                  ✕ Close
-                </button>
-              </div>
-
-              <form onSubmit={handleCreateProject} className="space-y-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Project Title *</label>
-                  <input
-                    type="text"
-                    required
-                    value={projectTitle}
-                    onChange={(e) => setProjectTitle(e.target.value)}
-                    placeholder="e.g. ExitFlow: Autonomous Exit Clearance & Graduate Portfolio System"
-                    className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b2b6b] bg-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Description / Capstone Abstract</label>
-                  <textarea
-                    rows={2}
-                    value={projectDescription}
-                    onChange={(e) => setProjectDescription(e.target.value)}
-                    placeholder="Briefly describe the problem solved, architectural approach, and impact..."
-                    className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b2b6b] bg-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Technologies (comma-separated)</label>
-                  <input
-                    type="text"
-                    value={projectTech}
-                    onChange={(e) => setProjectTech(e.target.value)}
-                    placeholder="Next.js, TypeScript, Tailwind CSS, LocalStorage, BroadcastChannel"
-                    className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b2b6b] bg-white"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">GitHub Repository URL</label>
-                    <input
-                      type="url"
-                      value={projectGithub}
-                      onChange={(e) => setProjectGithub(e.target.value)}
-                      placeholder="https://github.com/ADOdevworks/bluecrest-system"
-                      className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b2b6b] bg-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Live Deployment URL</label>
-                    <input
-                      type="url"
-                      value={projectLive}
-                      onChange={(e) => setProjectLive(e.target.value)}
-                      placeholder="https://bluecrest-exitflow.vercel.app"
-                      className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b2b6b] bg-white"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowProjectModal(false)}
-                    className="px-3.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-800"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-1.5 bg-[#0b2b6b] hover:bg-blue-900 text-white text-xs font-bold rounded-lg shadow-sm transition"
-                  >
-                    Save Capstone
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
-
-          {/* Showcase Projects Grid */}
-          <div className="space-y-3">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-              Showcase Projects & GitHub Repositories ({projects.length})
-            </label>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {projects.map((proj) => (
-                <div
-                  key={proj.id}
-                  className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-blue-300 transition flex flex-col justify-between space-y-3 shadow-sm"
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <h4 className="text-sm font-bold text-slate-900 leading-snug">{proj.title}</h4>
-                      <button
-                        onClick={() => handleDeleteProject(proj.id)}
-                        className="text-slate-400 hover:text-rose-600 text-xs transition"
-                        title="Delete project"
-                      >
-                        🗑️
-                      </button>
-                    </div>
-
-                    <p className="text-xs text-slate-600 leading-relaxed">{proj.description}</p>
-
-                    <div className="flex flex-wrap gap-1 pt-1">
-                      {proj.technologies.map((t) => (
-                        <span
-                          key={t}
-                          className="px-2 py-0.5 rounded text-[10px] font-semibold bg-white text-slate-700 border border-slate-200"
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-200 flex items-center gap-3 text-xs font-bold">
-                    {proj.githubUrl && (
-                      <a
-                        href={proj.githubUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-slate-800 hover:text-black flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-slate-500 transition shadow-sm"
-                      >
-                        <span>💻</span> GitHub Repository
-                      </a>
-                    )}
-                    {proj.liveUrl && (
-                      <a
-                        href={proj.liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[#0b2b6b] hover:underline flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 transition"
-                      >
-                        <span>🔗</span> Live Deployment
-                      </a>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Interactive Skills Management */}
-          <div className="pt-4 border-t border-slate-100 space-y-3">
-            <label className="block text-xs font-bold text-slate-700 uppercase">
-              Verified Technical Skills ({skills.length})
-            </label>
-
-            <div className="flex flex-wrap gap-1.5">
-              {skills.map((s) => (
-                <span
-                  key={s}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-[#0b2b6b] border border-blue-200"
-                >
-                  {s}
-                  <button onClick={() => onRemoveSkill(s)} className="text-slate-400 hover:text-rose-600 font-bold">
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-
-            <div className="flex gap-2 max-w-sm pt-1">
-              <input
-                type="text"
-                value={newSkill}
-                onChange={(e) => setNewSkill(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    onAddSkill(newSkill);
-                  }
-                }}
-                placeholder="Enter skill (e.g. Next.js, Docker)"
-                className="flex-1 px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b2b6b]"
-              />
-              <button
-                onClick={() => onAddSkill(newSkill)}
-                className="px-3.5 py-1.5 text-xs font-bold bg-[#0b2b6b] text-white rounded-lg hover:bg-blue-900 transition"
-              >
-                Add Skill
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-[11px] text-slate-500 font-semibold">Suggested:</span>
-              {SUGGESTIONS.filter((s) => !skills.includes(s)).map((s) => (
-                <button
-                  key={s}
-                  onClick={() => onAddSkill(s)}
-                  className="px-2 py-0.5 rounded text-[10px] bg-slate-100 hover:bg-amber-100 text-slate-600 border border-slate-200 transition"
-                >
-                  + {s}
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Pillar 3: Alumni Career Matching Radar */}
-        <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-4">
-          <div className="border-b border-slate-100 pb-3">
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-1.5">
-              <span>🎯</span> Pillar 3: Alumni Career Matching Radar
-            </h3>
-            <p className="text-xs text-slate-500">
-              Live Jaccard similarity calculated against vacancies posted by Alumni Coordinator Prof. Kwame Boateng
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            {jobs.length === 0 ? (
-              <p className="text-xs text-slate-500 py-4 text-center">No active vacancies posted yet.</p>
-            ) : (
-              jobs.map((job) => {
-                const match = calculateMatchScore(skills, job.requiredSkills);
-                const isApp = applied[job.id];
-                return (
-                  <div
-                    key={job.id}
-                    className="p-4 rounded-xl border border-slate-200 hover:border-blue-300 transition space-y-3 bg-white"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="text-sm font-bold text-slate-900">{job.title}</h4>
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 text-slate-700">
-                            {job.jobType}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-600">
-                          {job.company} • {job.location} • {formatGHS(job.salaryMinGhs, job.salaryMaxGhs)}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-3">
-                        <div className="text-right">
-                          <span className="text-[10px] uppercase font-bold text-slate-400 block">Jaccard Match</span>
-                          <span
-                            className={`text-base font-black ${
-                              match.matchPercentage >= 70
-                                ? 'text-emerald-600'
-                                : match.matchPercentage >= 40
-                                ? 'text-amber-600'
-                                : 'text-slate-500'
-                            }`}
-                          >
-                            {match.matchPercentage}%
-                          </span>
-                        </div>
-                        <button
-                          disabled={isApp}
-                          onClick={() => {
-                            setApplied({ ...applied, [job.id]: true });
-                            notify(`Applied for ${job.title} at ${job.company}!`);
-                          }}
-                          className={`px-3 py-1.5 text-xs font-bold rounded-lg transition ${
-                            isApp
-                              ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                              : 'bg-[#0b2b6b] hover:bg-blue-900 text-white'
-                          }`}
-                        >
-                          {isApp ? 'Applied ✓' : 'Apply Now'}
-                        </button>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-slate-600">{job.description}</p>
-
-                    <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2 text-[11px]">
-                      <span className="font-bold text-slate-500">Matched ({match.matchedSkills.length}):</span>
-                      {match.matchedSkills.map((s) => (
-                        <span
-                          key={s}
-                          className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200"
-                        >
-                          ✓ {s}
-                        </span>
-                      ))}
-
-                      {match.missingSkills.length > 0 && (
-                        <>
-                          <span className="font-bold text-amber-700 ml-2">Gaps ({match.missingSkills.length}):</span>
-                          {match.missingSkills.map((s) => (
-                            <button
-                              key={s}
-                              onClick={() => onAddSkill(s)}
-                              title={`Click to add ${s} to your portfolio`}
-                              className="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-medium"
-                            >
-                              + {s}
-                            </button>
-                          ))}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </section>
-
-      </main>
-    </div>
+    </StudentShell>
   );
 }

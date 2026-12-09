@@ -2,20 +2,21 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --foreground-rgb: 15, 23, 42;
-  --background-start-rgb: 248, 250, 252;
-  --background-end-rgb: 248, 250, 252;
-  --primary-navy: #0b2b6b;
-  --accent-gold: #f59e0b;
-}
-
 body {
-  color: rgb(var(--foreground-rgb));
-  background-color: #f8fafc;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: #2A3550;
+  background-color: #F4F6FA;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+::selection { background: #CFDCF5; color: #0F1B3D; }
+
+:focus-visible { outline: 2px solid #2E5BD8; outline-offset: 2px; }
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-safe-only { animation: none !important; }
 }
 
 /* Ensure cursor pointer on all interactive elements */
@@ -27,41 +28,19 @@ select {
   cursor: pointer;
 }
 
-/* ==========================================================================
-   PRINT ENGINE STYLES (A4 Portrait Official Certificate Optimization)
-   ========================================================================== */
-@page {
-  size: A4 portrait;
-  margin: 0;
-}
-
+/* Certificate print: only the certificate, on one A4 landscape page. */
 @media print {
-  html, body {
-    width: 210mm;
-    height: 297mm;
-    background: #ffffff !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
+  @page { size: A4 landscape; margin: 0; }
+  html, body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body * { visibility: hidden !important; }
+  .print-cert, .print-cert * { visibility: visible !important; }
+  .print-cert {
+    position: fixed !important; inset: 0 !important; margin: auto !important;
+    width: 760px !important; max-width: none !important; height: 537px !important;
+    transform: scale(1.4); transform-origin: center;
   }
-
-  /* Hide navigation, action bars, buttons, and headers */
-  header,
-  footer,
-  nav,
-  button,
-  .print\:hidden {
-    display: none !important;
-  }
-
-  /* Certificate Container Print Rules */
-  .max-w-4xl {
-    max-width: 100% !important;
-    margin: 0 !important;
-    border: 6px double #0b2b6b !important;
-    box-shadow: none !important;
-    page-break-inside: avoid;
-    padding: 24mm 18mm !important;
-  }
+  .print-cert-inner { transform: none !important; box-shadow: none !important; }
 }
+
+/* Keep absolutely positioned helpers (sr-only labels) inside horizontal scrollers. */
+.overflow-x-auto { position: relative; }

@@ -1,311 +1,283 @@
-﻿'use client';
+﻿import Link from 'next/link';
+import { ExitFlowLogo } from '@/components/ui/Brand';
+import { Stamp, type StampState } from '@/components/ui/Stamp';
+import { Icon } from '@/components/ui/Icon';
+import { btn, cx } from '@/components/ui/primitives';
+import SiteFooter from '@/components/SiteFooter';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import BlueCrestLogo from '@/components/BlueCrestLogo';
+// Placeholder photos (Pinterest, mock only). Replace with real BlueCrest photos before launch.
+const SLIDES = [
+  { src: '/images/placeholder/hero-family.jpg', position: '62% 30%' },
+  { src: '/images/placeholder/hero-courtyard.jpg', position: 'center 40%' },
+  { src: '/images/placeholder/hero-seated.jpg', position: 'center 35%' },
+];
+const DELAYS = ['-1s', '6s', '13s'];
 
-export default function RegistrationPage() {
-  const router = useRouter();
+const DEMO_STAMPS: { label: string; state: StampState; initials?: string; date?: string }[] = [
+  { label: 'Finance', state: 'cleared', initials: 'LM', date: '10 MAY' },
+  { label: 'Registry', state: 'cleared', initials: 'MG', date: '12 MAY' },
+  { label: 'Student Affairs', state: 'cleared', initials: 'SQ', date: '14 MAY' },
+  { label: 'Library', state: 'hold' },
+  { label: 'Alumni', state: 'cleared', initials: 'KB', date: '15 MAY' },
+];
 
-  const [category, setCategory] = useState<'student' | 'officer'>('student');
-  const [fullName, setFullName] = useState('Ayornu Derrick Otu');
-  const [studentId, setStudentId] = useState('300622032480');
-  const [eduEmail, setEduEmail] = useState('derrick@bluecrest.edu.gh');
-  const [academicLevel, setAcademicLevel] = useState('Level 400 (Final Year)');
-  const [degreeProgram, setDegreeProgram] = useState('BSc Information Technology');
-  const [personalEmail, setPersonalEmail] = useState('derrick.bluecrest@gmail.com');
-  const [password, setPassword] = useState('••••••••••••');
-
-  const [isLoading, setIsLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setErrorMessage(null);
-    setSuccessMessage(null);
-
-    try {
-      // 1. Attempt backend API call if present (wrapped in safe try-catch)
-      try {
-        await fetch('/api/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            category,
-            fullName,
-            studentId,
-            eduEmail,
-            academicLevel,
-            degreeProgram,
-            personalEmail,
-          }),
-        });
-      } catch (networkErr) {
-        // Gracefully ignore network/backend absence on edge deployment
-        console.warn('Backend API endpoint offline; activating resilient client-side ledger:', networkErr);
-      }
-
-      // 2. Commit candidate and seed 3 clearance desks into local reactive ledger
-      if (typeof window !== 'undefined') {
-        const studentRecord = {
-          name: fullName || 'Ayornu Derrick Otu',
-          indexNumber: studentId || '300622032480',
-          programme: degreeProgram || 'BSc Information Technology',
-          school: 'School of Technology',
-          classYear: 'Class of 2025',
-          cgpa: '3.88',
-          honours: 'First Class Honours (Distinction)',
-          status: 'IN_PROGRESS',
-          desks: {
-            finance: { status: 'APPROVED', officer: 'Mrs. Linda Mensah', date: 'Cleared & Reconciled' },
-            academic: { status: 'APPROVED', officer: 'Mr. Godson', date: '132 Credits Verified' },
-            affairs: { status: 'APPROVED', officer: 'Dr. Samuel Quaye', date: 'Student Affairs Certified' },
-          },
-          verificationToken: `BCUC-CLR-${studentId || '300622032480'}-2025-VALID`,
-          registeredAt: new Date().toISOString(),
-        };
-
-        localStorage.setItem('bcuc_clearance_master_v4', JSON.stringify(studentRecord));
-        localStorage.setItem('bcuc_student_session', JSON.stringify({ studentId, name: fullName }));
-
-        // Broadcast to any listening tabs
-        try {
-          if ('BroadcastChannel' in window) {
-            const bc = new BroadcastChannel('bcuc_exitflow_sync');
-            bc.postMessage({ type: 'STUDENT_REGISTERED', payload: studentRecord });
-            bc.close();
-          }
-        } catch (bcErr) {
-          console.warn('Broadcast sync notice:', bcErr);
-        }
-      }
-
-      setSuccessMessage('Registration successful! Initializing 3 clearance desks...');
-      
-      // 3. Smooth transition to Student Dashboard
-      setTimeout(() => {
-        router.push('/dashboard/student');
-      }, 1000);
-
-    } catch (err: any) {
-      console.error('Registration exception:', err);
-      // Friendly, humanized message instead of Safari's raw "Load failed"
-      setErrorMessage('Could not complete registration. Initializing local workspace...');
-      setTimeout(() => {
-        router.push('/dashboard/student');
-      }, 1500);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
+function Hero() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-16 pt-4 sm:pt-8 px-4 sm:px-6 flex flex-col items-center justify-center">
-      
-      {/* Mobile Safe-Area Header Branding */}
-      <div className="w-full max-w-md text-center mb-6">
-        <div className="flex justify-center mb-3">
-          <BlueCrestLogo variant="shield" size="md" showText={false} />
+    <section aria-label="ExitFlow" className="group relative bg-navy-deep text-white">
+      <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+        {SLIDES.map((s, i) => (
+          <div
+            key={s.src}
+            className="motion-safe-only absolute inset-0 animate-xf bg-cover bg-no-repeat opacity-0 group-hover:[animation-play-state:paused] motion-reduce:animate-none motion-reduce:first:opacity-100"
+            style={{ backgroundImage: `url(${s.src})`, backgroundPosition: s.position, animationDelay: DELAYS[i] }}
+          />
+        ))}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg,rgba(11,26,58,.7) 0,rgba(11,26,58,0) 150px),linear-gradient(90deg,rgba(11,26,58,.95) 0%,rgba(11,26,58,.9) 38%,rgba(11,26,58,.5) 60%,rgba(11,26,58,.08) 100%),linear-gradient(0deg,rgba(11,26,58,.85) 0%,rgba(11,26,58,0) 32%)',
+          }}
+        />
+      </div>
+
+      <div className="relative mx-auto flex min-h-[640px] max-w-[1264px] flex-col px-5 sm:px-8 md:min-h-[820px] lg:min-h-[880px]">
+        <header className="flex items-center justify-between gap-4 py-[22px]">
+          <ExitFlowLogo tone="light" size={30} />
+          <nav aria-label="Main" className="flex flex-wrap items-center gap-7 text-[15px] font-medium">
+            <a href="#how" className="hidden text-[#E6ECF8] hover:text-white md:inline">How it works</a>
+            <Link href="/verify" className="hidden text-[#E6ECF8] hover:text-white md:inline">Verify a graduate</Link>
+            <Link href="/login" className="rounded-[10px] bg-white px-5 py-[11px] font-semibold text-navy hover:bg-canvas">
+              Sign in
+            </Link>
+          </nav>
+        </header>
+
+        <div className="flex max-w-[640px] flex-1 flex-col justify-center gap-6 pb-12 pt-6 md:pb-[170px] md:pt-10">
+          <h1 className="text-balance font-display text-5xl font-bold leading-[1.02] tracking-tightest text-white md:text-[68px]">
+            Every office signs you off. You never join a queue.
+          </h1>
+          <p className="max-w-[540px] text-[19px] leading-relaxed text-[#DCE4F5]">
+            Finance, Registry, Student Affairs, Library and Alumni clear BlueCrest&apos;s final-year students online. Watch each
+            stamp land, fix holds from your phone, and leave with a certificate any employer can check.
+          </p>
+          <div className="flex flex-wrap gap-3 pt-2">
+            <Link href="/login" className={cx(btn.base, btn.lg, btn.mint)}>Start my clearance</Link>
+            <Link href="/verify" className={cx(btn.base, btn.lg, 'border border-white/55 bg-navy-deep/35 text-white hover:bg-navy-deep/60')}>
+              Verify a certificate
+            </Link>
+          </div>
+          <div className="flex items-center gap-3.5 pt-8" aria-hidden="true">
+            <div className="flex gap-2">
+              {DELAYS.map((d) => (
+                <span key={d} className="relative h-1 w-10 overflow-hidden rounded bg-white/30">
+                  <i
+                    className="motion-safe-only absolute inset-0 origin-left scale-x-0 animate-dp bg-mint group-hover:[animation-play-state:paused]"
+                    style={{ animationDelay: d }}
+                  />
+                </span>
+              ))}
+            </div>
+            <span className="text-xs text-[#B7C3DA]">Placeholder photos</span>
+          </div>
         </div>
-        <h1 className="text-xl sm:text-2xl font-black text-[#0b2b6b] tracking-tight">
-          BlueCrest ExitFlow Registration
-        </h1>
-        <p className="text-[10px] sm:text-xs font-bold text-[#f59e0b] tracking-widest uppercase mt-1">
-          Final Year Graduating Exit-Clearance Portal
+      </div>
+
+      {/* Live status strip that straddles the photo edge */}
+      <div className="relative z-[2] mx-auto max-w-[1264px] px-5 pb-8 sm:px-8 md:absolute md:inset-x-0 md:-bottom-16 md:pb-0">
+        <div className="flex flex-wrap items-center gap-x-9 gap-y-5 rounded-[18px] bg-white px-7 py-[22px] text-ink-body shadow-lift">
+          <div className="flex min-w-[240px] flex-1 flex-col gap-1">
+            <span className="flex items-center gap-1.5 text-[13px] font-semibold text-cleared-stamp">
+              <span className="h-2 w-2 rounded-full bg-cleared" aria-hidden="true" />
+              Live clearance, updated 2 min ago
+            </span>
+            <span className="font-display text-xl font-semibold text-ink">Ayornu Derrick Otu</span>
+            <span className="text-[15px] text-ink-muted">4 of 5 offices cleared. Library is waiting on one book.</span>
+          </div>
+          <ul className="flex flex-wrap gap-1.5" aria-label="Office stamps">
+            {DEMO_STAMPS.map((s, i) => (
+              <li key={s.label} className="flex w-[84px] flex-col items-center gap-1.5">
+                <Stamp state={s.state} initials={s.initials} date={s.date} index={i} size={52} />
+                <span className={cx('text-center text-[13px] leading-tight', s.state === 'hold' ? 'text-hold-ink' : 'text-ink-soft')}>
+                  {s.label}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function StepCard({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex h-[200px] items-center justify-center overflow-hidden rounded-2xl border border-line bg-canvas p-5" aria-hidden="true">
+      {children}
+    </div>
+  );
+}
+
+const STEPS = [
+  {
+    title: 'Sign in with your student ID',
+    body: 'Your clearance opens with all five offices already listed. Nothing to fill in.',
+    when: 'Day 1',
+    art: (
+      <div className="flex w-full max-w-[230px] flex-col gap-2.5 rounded-xl bg-white p-4 shadow-card">
+        <div className="text-xs font-semibold text-ink">Student ID or staff email</div>
+        <div className="tabular flex h-[38px] items-center rounded-lg border-2 border-navy px-2.5 text-sm text-ink">
+          300622032480<span className="ml-0.5 h-[18px] w-[1.5px] bg-navy" />
+        </div>
+        <div className="flex h-[38px] items-center justify-center rounded-lg bg-navy text-[13px] font-semibold text-white">Sign in</div>
+      </div>
+    ),
+  },
+  {
+    title: 'Offices review you at the same time',
+    body: 'Each office stamps you cleared or places a hold with its reason. You get an SMS either way.',
+    when: 'Days 1 to 5',
+    art: (
+      <div className="flex flex-col items-center gap-3.5">
+        <div className="flex gap-2">
+          {(['cleared', 'cleared', 'cleared', 'hold', 'waiting'] as StampState[]).map((s, i) => (
+            <Stamp key={i} state={s} initials={['LM', 'MG', 'SQ', '', ''][i]} date={['10 MAY', '12 MAY', '14 MAY', '', ''][i]} index={i} size={40} />
+          ))}
+        </div>
+        <div className="flex max-w-[240px] items-center gap-2.5 rounded-[10px] bg-white px-3 py-2.5 shadow-card">
+          <span className="h-2 w-2 flex-none rounded-full bg-cleared" />
+          <span className="text-xs leading-snug text-ink-body">
+            <strong className="text-ink">Student Affairs cleared you.</strong> SMS sent to 024 *** 4417
+          </span>
+        </div>
+      </div>
+    ),
+  },
+  {
+    title: 'Clear holds without leaving home',
+    body: 'Upload a receipt or return slip and it goes straight back to that office.',
+    when: 'Same day',
+    art: (
+      <div className="flex w-full max-w-[240px] flex-col gap-2.5">
+        <div className="flex items-center gap-2.5 rounded-xl bg-white px-3.5 py-3 shadow-card">
+          <Icon name="file" size={22} className="text-navy" />
+          <div className="min-w-0 flex-1">
+            <div className="text-[13px] font-semibold text-ink">momo-receipt.jpg</div>
+            <div className="mt-1.5 h-[5px] overflow-hidden rounded bg-line-soft"><div className="h-full w-full bg-cleared" /></div>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 self-end rounded-full bg-navy px-3 py-[7px] text-xs font-semibold text-white">
+          Sent to Library <Icon name="check" size={14} className="text-mint" />
+        </div>
+      </div>
+    ),
+  },
+  {
+    title: 'Download a certificate that proves itself',
+    body: 'Signed by the Registry, with a QR code any employer can scan.',
+    when: 'When all five clear',
+    art: (
+      <div className="relative flex aspect-[1.414/1] w-[220px] -rotate-2 flex-col gap-[7px] rounded-md bg-white p-3.5 shadow-lift">
+        <div className="pointer-events-none absolute inset-[5px] rounded-[3px] border border-navy" />
+        <div className="pt-0.5 text-center text-[7px] font-bold tracking-[.06em] text-ink-muted">CERTIFICATE OF EXIT CLEARANCE</div>
+        <div className="text-center font-display text-[13px] font-bold text-ink">Ayornu Derrick Otu</div>
+        <div className="flex justify-center gap-1">
+          {['LM', 'MG', 'SQ', 'AA', 'KB'].map((x, i) => (
+            <Stamp key={x} state="cleared" initials={x} index={i} size={20} />
+          ))}
+        </div>
+        <div className="mt-auto flex items-end justify-between">
+          <div className="w-[60px] border-t border-waiting-dot" />
+          <svg viewBox="0 0 7 7" width="30" height="30" shapeRendering="crispEdges">
+            <path fill="#0F1B3D" d="M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0zM4 4h1v1H4zM6 4h1v2H6zM5 6h1v1H5zM4 5h1v1H4z" />
+            <path fill="#fff" d="M1 1h1v1H1zM5 1h1v1H5zM1 5h1v1H1z" />
+          </svg>
+        </div>
+      </div>
+    ),
+  },
+];
+
+function HowItWorks() {
+  return (
+    <section id="how" className="mx-auto flex max-w-[1264px] scroll-mt-8 flex-col gap-14 px-5 pb-20 pt-16 sm:px-8 md:pb-28 md:pt-44">
+      <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-4">
+        <h2 className="max-w-[560px] font-display text-[34px] font-semibold leading-[1.1] md:text-[44px] tracking-display text-ink">
+          From last exam to certificate in four moves
+        </h2>
+        <p className="max-w-[380px] text-lg leading-relaxed text-ink-soft">
+          No forms to print and no offices to walk to. At any moment you can see exactly which office you are waiting on.
         </p>
       </div>
-
-      {/* Main Registration Card */}
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
-        
-        {/* Error Alert Banner */}
-        {errorMessage && (
-          <div className="mb-5 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center justify-between">
-            <span>&bull; {errorMessage}</span>
-          </div>
-        )}
-
-        {/* Success Alert Banner */}
-        {successMessage && (
-          <div className="mb-5 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
-            <svg className="w-4 h-4 shrink-0 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-            </svg>
-            <span>{successMessage}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleRegister} className="space-y-4">
-          
-          {/* Account Category Selector */}
-          <div>
-            <label className="block text-[10px] font-black tracking-wider text-slate-500 uppercase mb-2">
-              Account Category
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setCategory('student')}
-                className={`py-2.5 px-3 rounded-lg text-xs font-bold transition border text-center ${
-                  category === 'student'
-                    ? 'bg-[#0b2b6b] text-white border-[#0b2b6b] shadow-sm'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                Final-Year Student<br />
-                <span className="text-[10px] opacity-80">(Level 400)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => router.push('/dashboard/staff')}
-                className={`py-2.5 px-3 rounded-lg text-xs font-bold transition border text-center ${
-                  category === 'officer'
-                    ? 'bg-[#0b2b6b] text-white border-[#0b2b6b]'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                Clearance Desk<br />
-                <span className="text-[10px] opacity-80">Officer Console</span>
-              </button>
+      <ol className="relative grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+        <li aria-hidden="true" className="absolute left-3.5 right-3.5 top-3.5 hidden h-0.5 lg:block" style={{ background: 'linear-gradient(90deg,#12306B 0%,#12306B 66%,#0E9F6E 100%)' }} />
+        {STEPS.map((s, i) => (
+          <li key={s.title} className="relative flex flex-col gap-[18px]">
+            <div className="flex items-center justify-between gap-2">
+              <span className={cx('flex h-[30px] w-[30px] items-center justify-center rounded-full font-display text-sm font-semibold text-white ring-[6px] ring-white', i === 3 ? 'bg-cleared' : 'bg-navy')}>
+                {i + 1}
+              </span>
+              <span className={cx('-mr-2.5 bg-white px-2.5 text-[13px] font-semibold', i === 3 ? 'text-cleared-stamp' : 'text-ink-muted')}>{s.when}</span>
             </div>
-          </div>
-
-          {/* Full Legal Name */}
-          <div>
-            <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
-              Full Legal Name
-            </label>
-            <input
-              type="text"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-              className="w-full text-xs font-medium px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] focus:border-transparent bg-slate-50/50"
-            />
-          </div>
-
-          {/* Student ID Number */}
-          <div>
-            <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
-              Student ID Number
-            </label>
-            <input
-              type="text"
-              value={studentId}
-              onChange={(e) => setStudentId(e.target.value)}
-              required
-              className="w-full text-xs font-mono font-bold px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] focus:border-transparent bg-slate-50/50 text-[#0b2b6b]"
-            />
-          </div>
-
-          {/* Official University Email */}
-          <div>
-            <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
-              Official University Email
-            </label>
-            <input
-              type="email"
-              value={eduEmail}
-              onChange={(e) => setEduEmail(e.target.value)}
-              required
-              className="w-full text-xs font-medium px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] focus:border-transparent bg-slate-50/50"
-            />
-          </div>
-
-          {/* Academic Level & Program in 2 Columns */}
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 truncate">
-                Academic Level
-              </label>
-              <input
-                type="text"
-                value={academicLevel}
-                onChange={(e) => setAcademicLevel(e.target.value)}
-                required
-                className="w-full text-xs font-medium px-2.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] bg-slate-50/50"
-              />
+            <StepCard>{s.art}</StepCard>
+            <div className="flex flex-col gap-1.5">
+              <h3 className="text-lg font-semibold text-ink">{s.title}</h3>
+              <p className="leading-relaxed text-ink-soft">{s.body}</p>
             </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
 
-            <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 truncate">
-                Degree Program
-              </label>
-              <input
-                type="text"
-                value={degreeProgram}
-                onChange={(e) => setDegreeProgram(e.target.value)}
-                required
-                className="w-full text-xs font-medium px-2.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] bg-slate-50/50 truncate"
-              />
-            </div>
+const ROLES = [
+  { t: 'Students', d: 'Track every office, build a portfolio from your projects and find jobs that fit your skills.' },
+  { t: 'Office staff', d: 'Work one queue, stamp students in batches and see who has waited longest.' },
+  { t: 'Coordinators', d: 'Import the cohort, set up offices, find the slowest desk and post jobs.' },
+  { t: 'Employers', d: 'Scan the QR on a certificate to confirm a graduate really cleared.', accent: true },
+];
+
+export default function LandingPage() {
+  return (
+    <div className="bg-white text-[17px] text-ink-body">
+      <Hero />
+      <HowItWorks />
+
+      <section className="border-y border-line bg-canvas">
+        <div className="mx-auto flex max-w-[1264px] flex-col gap-9 px-5 py-16 sm:px-8 md:py-[88px]">
+          <h2 className="font-display text-[30px] font-semibold leading-tight md:text-[38px] tracking-display text-ink">Built for everyone who touches clearance</h2>
+          <div className="grid grid-cols-1 gap-x-12 sm:grid-cols-2 lg:grid-cols-4">
+            {ROLES.map((r) => (
+              <div key={r.t} className={cx('flex flex-col gap-2 border-t-2 py-5', r.accent ? 'border-cleared' : 'border-navy')}>
+                <h3 className="font-display text-xl font-semibold text-ink">{r.t}</h3>
+                <p className="leading-relaxed text-ink-soft">{r.d}</p>
+              </div>
+            ))}
           </div>
-
-          {/* Deliverable Security Email */}
-          <div>
-            <div className="flex justify-between items-center mb-1">
-              <label className="text-[10px] font-bold text-slate-500 uppercase">
-                Login & Security Email
-              </label>
-              <span className="text-[9px] text-slate-400">Used for authentication</span>
-            </div>
-            <input
-              type="email"
-              value={personalEmail}
-              onChange={(e) => setPersonalEmail(e.target.value)}
-              required
-              className="w-full text-xs font-medium px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] bg-slate-50/50"
-            />
-          </div>
-
-          {/* Password */}
-          <div>
-            <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
-              Password (Min. 6 Characters)
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              className="w-full text-xs font-medium px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] bg-slate-50/50 tracking-widest"
-            />
-          </div>
-
-          {/* Action Submit Button */}
-          <div className="pt-2">
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-[#0b2b6b] hover:bg-blue-900 text-white font-bold text-xs py-3 rounded-lg shadow-md transition flex items-center justify-center gap-2 disabled:opacity-60"
-            >
-              {isLoading ? (
-                <>
-                  <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                  </svg>
-                  <span>Securing Record & Desks...</span>
-                </>
-              ) : (
-                <span>Register Student & Seed 3 Clearance Desks</span>
-              )}
-            </button>
-          </div>
-        </form>
-
-        {/* Bottom Switch to Login Link */}
-        <div className="mt-6 text-center text-xs text-slate-500 border-t border-slate-100 pt-4">
-          Already cleared or registered?{' '}
-          <Link href="/login" className="text-[#0b2b6b] font-bold hover:underline">
-            Go to Portal Login &rarr;
-          </Link>
         </div>
-      </div>
+      </section>
+
+      <section className="mx-auto flex max-w-[1264px] flex-wrap items-center justify-between gap-8 px-5 py-16 sm:px-8 md:py-[88px]">
+        <div className="flex min-w-[min(300px,100%)] flex-1 flex-col gap-3">
+          <h2 className="font-display text-[30px] font-semibold leading-tight md:text-[38px] tracking-display text-ink">Hiring a BlueCrest graduate?</h2>
+          <p className="text-lg leading-relaxed text-ink-soft">Type the code printed under the QR on their certificate.</p>
+        </div>
+        <form action="/verify" method="get" className="flex min-w-[min(300px,100%)] flex-1 flex-wrap items-end gap-3">
+          <label className="flex min-w-[240px] flex-1 flex-col gap-2 text-[15px] font-semibold text-ink">
+            Certificate code
+            <input
+              name="code"
+              type="text"
+              placeholder="EXF-2025-7Q4M-K2PD"
+              className="h-[50px] rounded-[10px] border border-line-input px-3.5 font-normal text-ink"
+            />
+          </label>
+          <button type="submit" className={cx(btn.base, 'h-[50px] px-6', btn.primary)}>Verify</button>
+        </form>
+      </section>
+
+      <SiteFooter />
     </div>
   );
 }

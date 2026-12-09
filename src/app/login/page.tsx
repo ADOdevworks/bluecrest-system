@@ -1,240 +1,166 @@
 ﻿'use client';
 
-import React, { useState, useEffect } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import BlueCrestLogo from '@/components/BlueCrestLogo';
-import {
-  getStoredCandidates,
-  setActiveCandidate,
-  DEFAULT_CANDIDATES,
-  StudentProfile,
-} from '@/lib/clearance-ledger';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ExitFlowLogo } from '@/components/ui/Brand';
+import { btn, cx } from '@/components/ui/primitives';
+import { api, BACKEND, DEMO_LOGINS, type Session } from '@/lib/data';
+
+const inputCls =
+  'h-[50px] w-full rounded-[10px] border border-line-input bg-white px-3.5 text-base font-normal text-ink placeholder:text-[#8A93A6]';
+
+const AREAS: Record<Session['role'], string[]> = {
+  student: ['/dashboard/student', '/dashboard/certificate', '/dashboard/portfolio', '/dashboard/jobs'],
+  officer: ['/dashboard/staff'],
+  coordinator: ['/dashboard/coordinator'],
+};
+const HOME: Record<Session['role'], string> = { student: '/dashboard/student', officer: '/dashboard/staff', coordinator: '/dashboard/coordinator' };
 
 export default function LoginPage() {
+  return (
+    <Suspense>
+      <Login />
+    </Suspense>
+  );
+}
+
+function Login() {
   const router = useRouter();
+  const next = useSearchParams().get('next');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<'student' | 'staff'>('student');
-  const [staffDesk, setStaffDesk] = useState('registry');
+  const [showPw, setShowPw] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    try { getStoredCandidates(); } catch (e) {}
-  }, []);
+  const go = async (id: string, pw: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const s = await api.signIn(id, pw);
+      // Only follow ?next= into the signed-in user's own area.
+      const safe = next && next.startsWith('/') && !next.startsWith('//') && AREAS[s.role].some((p) => next.startsWith(p));
+      router.push(safe ? next! : HOME[s.role]);
+    } catch (err: any) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
 
-  const handleStudentLogin = (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage(null);
-    setIsLoading(true);
-
     const input = identifier.trim().toLowerCase();
-    if (!input) {
-      setErrorMessage('Please enter your 12-digit Student ID or university email.');
-      setIsLoading(false);
-      return;
-    }
-
-    const list = getStoredCandidates();
-    let match = list.find((c) =>
-      c.indexNumber.trim() === input ||
-      c.institutionalEmail.trim().toLowerCase() === input
-    );
-
-    if (!match) {
-      match = DEFAULT_CANDIDATES.find((c) =>
-        c.indexNumber.trim() === input ||
-        c.institutionalEmail.trim().toLowerCase() === input
-      );
-    }
-
-    if (!match) {
-      setErrorMessage('Identifier not found in Class of 2025 roster. Try index 300622032480 or click a student below.');
-      setIsLoading(false);
-      return;
-    }
-
-    setActiveCandidate(match.id);
-    setTimeout(() => {
-      router.push('/dashboard/student');
-    }, 200);
-  };
-
-  const handleDemoStudent = (cand: StudentProfile) => {
-    setActiveCandidate(cand.id);
-    setIsLoading(true);
-    setTimeout(() => {
-      router.push('/dashboard/student');
-    }, 200);
-  };
-
-  const handleStaffLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-
-    // Persist authenticated desk so staff dashboard boots directly to this officer
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('bcuc_exitflow_active_staff_desk', staffDesk);
-    }
-
-    setTimeout(() => {
-      router.push(`/dashboard/staff?desk=${staffDesk}`);
-    }, 200);
+    if (!input) return setError('Enter your 12-digit student ID or your staff email.');
+    if (!password) return setError('Enter your password.');
+    go(input, password);
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col justify-between text-slate-900">
-      <header className="bg-[#0b2b6b] text-white py-3.5 px-6 shadow-md border-b border-blue-950">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <BlueCrestLogo className="h-9 w-auto" />
-            <div className="border-l border-blue-800 pl-3">
-              <h1 className="text-sm font-bold text-white leading-tight">ExitFlow Portal</h1>
-              <p className="text-[11px] text-blue-200">BlueCrest University College Ghana</p>
+    <div className="flex min-h-screen flex-wrap bg-white text-ink-body">
+      <aside
+        className="flex min-h-[320px] flex-[1_1_420px] flex-col justify-between gap-12 px-6 py-10 text-white sm:px-14 sm:py-12"
+        style={{
+          background:
+            'linear-gradient(180deg,rgba(18,48,107,.55) 0%,rgba(18,48,107,.92) 62%,#12306B 100%),#12306B url(/images/placeholder/signin-crowd.jpg) center 25%/cover no-repeat',
+        }}
+      >
+        <ExitFlowLogo tone="light" size={30} />
+        <div className="flex max-w-[440px] flex-col gap-7">
+          <div className="flex gap-3.5" aria-hidden="true">
+            <div className="flex h-[72px] w-[72px] -rotate-[9deg] flex-col items-center justify-center rounded-full border-2 border-mint text-[11px] font-bold leading-tight text-mint">
+              <span>CLEARED</span>
+              <span>2025</span>
+            </div>
+            <div className="flex h-[72px] w-[72px] rotate-6 flex-col items-center justify-center rounded-full border-2 border-[#7F95C7] text-[11px] font-bold leading-tight text-[#A9B8DA]">
+              <span>REGISTRY</span>
+              <span>BCUC</span>
             </div>
           </div>
-          <Link href="/" className="text-xs font-semibold text-blue-200 hover:text-white px-3 py-1.5 rounded bg-blue-900/60 border border-blue-800 transition">
-            ← Home
-          </Link>
+          <p className="font-display text-[28px] font-semibold leading-tight tracking-display sm:text-[34px]">
+            One sign-in for students, office staff and coordinators.
+          </p>
+          <p className="text-[17px] leading-relaxed text-[#C9D4EC]">We open the right workspace for you from your ID or email.</p>
         </div>
-      </header>
+        <p className="text-sm text-[#A9B8DA]">BlueCrest University College, Accra</p>
+      </aside>
 
-      <main className="flex-1 flex items-center justify-center p-4 py-8">
-        <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
-          <div className="bg-slate-900 text-white p-5 text-center">
-            <h2 className="text-lg font-black tracking-tight">Institutional Single Sign-On</h2>
-            <p className="text-xs text-slate-300">Clearance Ledger & Graduate Portfolio Access</p>
+      <main className="flex min-w-0 flex-[999_1_560px] items-center justify-center px-6 py-12 sm:px-8">
+        <form onSubmit={submit} noValidate className="flex w-full max-w-[420px] flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            <h1 className="font-display text-[32px] font-bold tracking-display text-ink">Sign in</h1>
+            <p className="leading-normal text-ink-muted">Use your student ID, or your staff email if you work in an office.</p>
           </div>
 
-          <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50 text-xs font-bold">
-            <button
-              type="button"
-              onClick={() => { setActiveTab('student'); setErrorMessage(null); }}
-              className={`py-3 transition ${activeTab === 'student' ? 'bg-white text-[#0b2b6b] border-b-2 border-[#0b2b6b]' : 'text-slate-500 hover:text-slate-800'}`}
-            >
-              🎓 Graduating Student
-            </button>
-            <button
-              type="button"
-              onClick={() => { setActiveTab('staff'); setErrorMessage(null); }}
-              className={`py-3 transition ${activeTab === 'staff' ? 'bg-white text-[#0b2b6b] border-b-2 border-[#0b2b6b]' : 'text-slate-500 hover:text-slate-800'}`}
-            >
-              🏛️ Faculty & Staff
-            </button>
-          </div>
+          {error && (
+            <p role="alert" className="rounded-[10px] border border-danger-line bg-danger-bg px-3.5 py-3 text-[15px] text-danger">
+              {error}
+            </p>
+          )}
 
-          <div className="p-6 space-y-4">
-            {errorMessage && (
-              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
-                {errorMessage}
-              </div>
-            )}
+          <label className="flex flex-col gap-2 text-[15px] font-semibold text-ink">
+            Student ID or staff email
+            <input
+              className={cx(inputCls, 'tabular')}
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              autoComplete="username"
+              placeholder="300622032480"
+              aria-invalid={!!error}
+            />
+          </label>
 
-            {activeTab === 'student' ? (
-              <form onSubmit={handleStudentLogin} className="space-y-3.5">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Student ID or Institutional Email *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="300622032480 or name@bluecrest.edu.gh"
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b2b6b]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Institutional Password
-                  </label>
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter student portal password"
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b2b6b]"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full py-2.5 bg-[#0b2b6b] hover:bg-blue-900 text-white font-bold text-xs rounded-lg shadow transition flex items-center justify-center gap-2"
-                >
-                  {isLoading ? <div className="w-4 h-4 border-2 border-white border-t-amber-400 rounded-full animate-spin" /> : 'Sign In as Student'}
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={handleStaffLogin} className="space-y-3.5">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Select Your Assigned Clearance Desk *
-                  </label>
-                  <select
-                    value={staffDesk}
-                    onChange={(e) => setStaffDesk(e.target.value)}
-                    className="w-full px-3 py-2.5 text-xs font-semibold border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] bg-white"
-                  >
-                    <option value="registry">📜 Academic Registry (Mr. Godson)</option>
-                    <option value="finance">💳 Finance & Accounts (Mrs. Linda Mensah, CFO)</option>
-                    <option value="affairs">🏛️ Student Affairs (Dr. Samuel Quaye, Dean)</option>
-                    <option value="alumni">🎓 Alumni Relations & Careers (Prof. Kwame Boateng)</option>
-                  </select>
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Authenticating will immediately load your department&apos;s specific workstation.
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Faculty Passcode
-                  </label>
-                  <input
-                    type="password"
-                    defaultValue="2025"
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0b2b6b]"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full py-2.5 bg-[#0b2b6b] hover:bg-blue-900 text-white font-bold text-xs rounded-lg shadow transition flex items-center justify-center gap-2"
-                >
-                  {isLoading ? <div className="w-4 h-4 border-2 border-white border-t-amber-400 rounded-full animate-spin" /> : 'Enter Assigned Desk Console'}
-                </button>
-              </form>
-            )}
-
-            <div className="pt-3 border-t border-slate-200 space-y-1.5">
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Quick Demo Student Login:</p>
-              {DEFAULT_CANDIDATES.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => handleDemoStudent(c)}
-                  className="w-full text-left p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/60 transition text-xs flex items-center justify-between group"
-                >
-                  <div>
-                    <span className="font-bold text-slate-900 group-hover:text-[#0b2b6b] block">{c.fullName}</span>
-                    <span className="text-[10px] text-slate-500 font-mono">{c.indexNumber} • {c.programme}</span>
-                  </div>
-                  <span className="text-xs text-blue-900 font-bold opacity-0 group-hover:opacity-100 transition">Enter →</span>
-                </button>
-              ))}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between">
+              <label htmlFor="pw" className="text-[15px] font-semibold text-ink">Password</label>
+              <Link href="/activate" className="text-[15px] font-medium text-navy hover:text-navy-hover">Forgot password?</Link>
             </div>
-
+            <div className="relative">
+              <input
+                id="pw"
+                type={showPw ? 'text' : 'password'}
+                className={cx(inputCls, 'pr-[72px]')}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPw((v) => !v)}
+                className="absolute right-1.5 top-1.5 h-[38px] rounded-lg bg-canvas px-3 text-sm font-semibold text-navy"
+                aria-label={showPw ? 'Hide password' : 'Show password'}
+              >
+                {showPw ? 'Hide' : 'Show'}
+              </button>
+            </div>
           </div>
-        </div>
+
+          <label className="flex items-center gap-2.5 text-[15px] text-ink-soft">
+            <input type="checkbox" defaultChecked className="h-[18px] w-[18px] accent-navy" />
+            Keep me signed in on this device
+          </label>
+
+          <button type="submit" disabled={busy} className={cx(btn.base, btn.lg, btn.primary)}>
+            {busy ? 'Opening your workspace…' : 'Sign in'}
+          </button>
+
+          <div className="flex flex-col gap-2.5 border-t border-line pt-5 text-[15px] leading-normal text-ink-muted">
+            <p>
+              First time here?{' '}
+              <Link href="/activate" className="font-semibold text-navy hover:text-navy-hover">Activate your account</Link> with the code sent to
+              your student email.
+            </p>
+            {BACKEND === 'local' && (
+              <p>
+                Demo workspaces, any password:{' '}
+                <button type="button" className="text-navy underline underline-offset-2" onClick={() => go(DEMO_LOGINS.student, 'demo')}>Student</button>,{' '}
+                <button type="button" className="text-navy underline underline-offset-2" onClick={() => go(DEMO_LOGINS.officer, 'demo')}>Library office</button>,{' '}
+                <button type="button" className="text-navy underline underline-offset-2" onClick={() => go(DEMO_LOGINS.coordinator, 'demo')}>Coordinator</button>
+              </p>
+            )}
+          </div>
+        </form>
       </main>
-
-      <footer className="py-3 text-center text-xs text-slate-500 border-t border-slate-200 bg-white">
-        BlueCrest University College Ghana • BSc IT Final Year Project 2025 • Ayornu Derrick Otu (300622032480)
-      </footer>
     </div>
   );
 }

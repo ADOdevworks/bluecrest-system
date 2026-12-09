@@ -1,713 +1,237 @@
-﻿"use client";
+﻿'use client';
 
-import React, { useState, useEffect } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import CoordinatorShell, { useCoordinator } from '@/components/CoordinatorShell';
+import { Icon } from '@/components/ui/Icon';
+import { Panel, PanelHeader, btn, cx } from '@/components/ui/primitives';
+import { DESK_EMAIL, DESK_METADATA, DESK_ORDER } from '@/lib/clearance-ledger';
+import { api, type StaffMember } from '@/lib/data';
+import { cohortStats } from '@/lib/cohort-stats';
+import { day } from '@/lib/format';
 
-// Authentic BlueCrest Official University Crest SVG (Shield, Skyline, Swoosh, Ribbon)
-function BlueCrestLogo({ className = "w-9 h-9" }: { className?: string }) {
+function Big({ n, label }: { n: string; label: string }) {
   return (
-    <svg viewBox="0 0 120 135" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-      <path
-        d="M60 118C60 118 108 98 108 58V22L60 8L12 22V58C12 98 60 118 60 118Z"
-        fill="#0b2b6b"
-        stroke="#f59e0b"
-        strokeWidth="2.5"
-      />
-      {/* City Skyline / IT Infrastructure Bars */}
-      <rect x="34" y="34" width="7" height="18" fill="white" fillOpacity="0.95" rx="1" />
-      <rect x="44" y="27" width="7" height="25" fill="white" fillOpacity="0.95" rx="1" />
-      <rect x="54" y="20" width="8" height="32" fill="#f59e0b" rx="1" />
-      <rect x="65" y="27" width="7" height="25" fill="white" fillOpacity="0.95" rx="1" />
-      <rect x="75" y="34" width="7" height="18" fill="white" fillOpacity="0.95" rx="1" />
-      {/* Dynamic Graduation Arc / Swoosh */}
-      <path
-        d="M16 68C16 68 58 46 104 68"
-        stroke="#f59e0b"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
-      {/* Institutional Typography */}
-      <text
-        x="60"
-        y="80"
-        fill="#ffffff"
-        fontSize="8"
-        fontWeight="800"
-        textAnchor="middle"
-        letterSpacing="0.8"
-        fontFamily="system-ui, -apple-system, sans-serif"
-      >
-        BLUECREST
-      </text>
-      <text
-        x="60"
-        y="89"
-        fill="#93c5fd"
-        fontSize="6.5"
-        fontWeight="600"
-        textAnchor="middle"
-        letterSpacing="0.5"
-        fontFamily="system-ui, -apple-system, sans-serif"
-      >
-        COLLEGE
-      </text>
-      {/* Motto Banner Ribbon */}
-      <path
-        d="M22 100L32 94H88L98 100V108L60 118L22 108V100Z"
-        fill="#f59e0b"
-        stroke="#0b2b6b"
-        strokeWidth="0.8"
-      />
-      <text
-        x="60"
-        y="105"
-        fill="#0b2b6b"
-        fontSize="4.8"
-        fontWeight="900"
-        textAnchor="middle"
-        letterSpacing="0.4"
-        fontFamily="system-ui, -apple-system, sans-serif"
-      >
-        EDUCATION FOR LIFE
-      </text>
-    </svg>
+    <div className="flex flex-col gap-0.5 border-line px-7 sm:border-l">
+      <div className="tabular font-display text-[28px] font-semibold tracking-[-0.02em] text-ink">{n}</div>
+      <div className="text-sm text-ink-muted">{label}</div>
+    </div>
   );
 }
 
-export type DeskApprovalStatus = "CLEARED" | "PENDING" | "FLAGGED";
-export type ConferralStatus = "AWAITING_DESKS" | "READY_FOR_CONFERRAL" | "CONFERRED";
-
-export interface GraduatingCandidate {
-  id: string;
-  fullName: string;
-  studentId: string;
-  email: string;
-  programme: string;
-  department: string;
-  financeStatus: DeskApprovalStatus;
-  academicStatus: DeskApprovalStatus;
-  affairsStatus: DeskApprovalStatus;
-  conferralStatus: ConferralStatus;
-  alumniId?: string;
-  token: string;
-  updatedAt: string;
-}
-
-export default function CoordinatorDashboardPage() {
-  const router = useRouter();
-
-  const loggedOfficer = {
-    name: "Prof. Kwame Boateng",
-    role: "Dean of Alumni Relations & Exit Certification",
-    email: "coordinator@bluecrest.edu.gh",
-    affiliation: "Affiliated: University of Education, Winneba (UEW)",
-    academicSession: "2024/25",
-  };
-
-  const initialCandidates: GraduatingCandidate[] = [
-    {
-      id: "cand-001",
-      fullName: "Ayornu Derrick Otu",
-      studentId: "300622032480",
-      email: "derrick@bluecrest.edu.gh",
-      programme: "BSc Information Technology",
-      department: "School of Technology",
-      financeStatus: "CLEARED",
-      academicStatus: "CLEARED",
-      affairsStatus: "CLEARED",
-      conferralStatus: "READY_FOR_CONFERRAL",
-      token: "BCUC-CLR-300622032480-2025-VALID",
-      updatedAt: "Today, 10:15 AM",
-    },
-    {
-      id: "cand-002",
-      fullName: "Emmanuella Boateng",
-      studentId: "300622031940",
-      email: "e.boateng@bluecrest.edu.gh",
-      programme: "BSc Software Engineering",
-      department: "School of Technology",
-      financeStatus: "CLEARED",
-      academicStatus: "CLEARED",
-      affairsStatus: "PENDING",
-      conferralStatus: "AWAITING_DESKS",
-      token: "BCUC-CLR-300622031940-2025-VALID",
-      updatedAt: "Yesterday, 03:20 PM",
-    },
-    {
-      id: "cand-003",
-      fullName: "Kwesi Arthur Prempeh",
-      studentId: "300622038812",
-      email: "k.prempeh@bluecrest.edu.gh",
-      programme: "BSc Information Technology",
-      department: "School of Technology",
-      financeStatus: "CLEARED",
-      academicStatus: "CLEARED",
-      affairsStatus: "CLEARED",
-      conferralStatus: "CONFERRED",
-      alumniId: "ALM-2025-BCUC-0018",
-      token: "BCUC-CLR-300622038812-2025-VALID",
-      updatedAt: "2 days ago",
-    },
-    {
-      id: "cand-004",
-      fullName: "Priscilla Adjei-Sarpong",
-      studentId: "300622034110",
-      email: "p.adjei@bluecrest.edu.gh",
-      programme: "BBA Banking & Finance",
-      department: "School of Business",
-      financeStatus: "PENDING",
-      academicStatus: "CLEARED",
-      affairsStatus: "CLEARED",
-      conferralStatus: "AWAITING_DESKS",
-      token: "BCUC-CLR-300622034110-2025-VALID",
-      updatedAt: "3 days ago",
-    },
-  ];
-
-  const [candidates, setCandidates] = useState<GraduatingCandidate[]>(initialCandidates);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filterMode, setFilterMode] = useState<"ALL" | "CLEARED" | "CONFERRED" | "PENDING">("ALL");
-  const [alertMessage, setAlertMessage] = useState<string | null>(null);
-
-  // Sync Derrick Otu's real-time clearance status from master storage
+export default function CoordinatorOverview() {
+  const { session, students, error, reload } = useCoordinator();
+  const [staff, setStaff] = useState<StaffMember[]>([]);
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem("bcuc_clearance_master_v3");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const fin = parsed.find(
-            (p: { desk_type?: string; deskType?: string }) =>
-              (p.desk_type || p.deskType) === "FINANCE"
-          );
-          const acad = parsed.find(
-            (p: { desk_type?: string; deskType?: string }) =>
-              (p.desk_type || p.deskType) === "ACADEMIC"
-          );
-          const aff = parsed.find(
-            (p: { desk_type?: string; deskType?: string }) =>
-              (p.desk_type || p.deskType) === "STUDENT_AFFAIRS"
-          );
+    if (session) api.staff().then(setStaff).catch(() => {});
+  }, [session]);
 
-          const finStatus: DeskApprovalStatus =
-            fin?.status === "APPROVED" ? "CLEARED" : fin?.status === "REJECTED" ? "FLAGGED" : "PENDING";
-          const acadStatus: DeskApprovalStatus =
-            acad?.status === "APPROVED" ? "CLEARED" : acad?.status === "REJECTED" ? "FLAGGED" : "PENDING";
-          const affStatus: DeskApprovalStatus =
-            aff?.status === "APPROVED" ? "CLEARED" : aff?.status === "REJECTED" ? "FLAGGED" : "PENDING";
+  const st = useMemo(() => (students ? cohortStats(students) : null), [students]);
+  const classOf = students?.[0]?.classOf || 'Class of 2025';
+  const opened = students?.reduce((a, s) => (s.openedAt < a ? s.openedAt : a), students[0]?.openedAt || '');
 
-          const allThreeCleared =
-            finStatus === "CLEARED" && acadStatus === "CLEARED" && affStatus === "CLEARED";
-
-          setCandidates((prev) =>
-            prev.map((c) => {
-              if (c.studentId === "300622032480") {
-                const currentConferral =
-                  c.conferralStatus === "CONFERRED"
-                    ? "CONFERRED"
-                    : allThreeCleared
-                    ? "READY_FOR_CONFERRAL"
-                    : "AWAITING_DESKS";
-
-                return {
-                  ...c,
-                  financeStatus: finStatus,
-                  academicStatus: acadStatus,
-                  affairsStatus: affStatus,
-                  conferralStatus: currentConferral,
-                };
-              }
-              return c;
-            })
-          );
-        }
-      }
-    } catch {
-      // Fallback
-    }
-  }, []);
-
-  // Confer Alumni Action
-  const handleConferAlumni = (candidateId: string) => {
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const newAlumniId = `ALM-2025-BCUC-${randomSuffix}`;
-
-    setCandidates((prev) =>
-      prev.map((c) => {
-        if (c.id === candidateId) {
-          return {
-            ...c,
-            conferralStatus: "CONFERRED",
-            alumniId: newAlumniId,
-            updatedAt: "Just now",
-          };
-        }
-        return c;
-      })
-    );
-
-    const target = candidates.find((c) => c.id === candidateId);
-    setAlertMessage(
-      `✓ Official Alumni Status Conferred upon ${target?.fullName}. Permanent Registration ID: ${newAlumniId}`
-    );
-    setTimeout(() => setAlertMessage(null), 5000);
-  };
-
-  // Export Graduation Roll as CSV
-  const handleExportCSV = () => {
-    const headers = [
-      "Student ID",
-      "Full Legal Name",
-      "Email Address",
-      "Programme",
-      "Department",
-      "Finance Desk",
-      "Academic Registry",
-      "Student Affairs",
-      "Conferral Status",
-      "Alumni ID",
-      "Cryptographic Exit Token",
+  const exportReport = () => {
+    if (!st) return;
+    const lines = [
+      ['Office', 'Cleared', 'On hold', 'Waiting', 'Median days'],
+      ...st.offices.map((o) => [DESK_METADATA[o.desk].name, o.cleared, o.hold, o.waiting, o.medianDays]),
+      [],
+      ['Fully cleared', st.fully, 'of', st.total],
     ];
-
-    const rows = candidates.map((c) => [
-      c.studentId,
-      `"${c.fullName}"`,
-      c.email,
-      `"${c.programme}"`,
-      `"${c.department}"`,
-      c.financeStatus,
-      c.academicStatus,
-      c.affairsStatus,
-      c.conferralStatus,
-      c.alumniId || "N/A",
-      c.token,
-    ]);
-
-    const csvContent =
-      "data:text/csv;charset=utf-8," +
-      [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `BCUC_Graduation_Clearance_Roll_2024_25.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.map((l) => l.join(',')).join('\n')], { type: 'text/csv' }));
+    a.download = `clearance-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
   };
 
-  const handleSignOut = () => {
-    localStorage.removeItem("bcuc_user_session");
-    router.push("/login");
-  };
-
-  // Metric Computations
-  const totalCandidates = candidates.length;
-  const fullyClearedCount = candidates.filter(
-    (c) =>
-      c.financeStatus === "CLEARED" &&
-      c.academicStatus === "CLEARED" &&
-      c.affairsStatus === "CLEARED"
-  ).length;
-  const conferredCount = candidates.filter((c) => c.conferralStatus === "CONFERRED").length;
-
-  // Filter Pipeline
-  const filteredCandidates = candidates.filter((c) => {
-    const matchesSearch =
-      c.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.studentId.includes(searchQuery) ||
-      c.programme.toLowerCase().includes(searchQuery.toLowerCase());
-
-    if (!matchesSearch) return false;
-
-    if (filterMode === "CLEARED") {
-      return (
-        c.financeStatus === "CLEARED" &&
-        c.academicStatus === "CLEARED" &&
-        c.affairsStatus === "CLEARED"
-      );
-    }
-    if (filterMode === "CONFERRED") {
-      return c.conferralStatus === "CONFERRED";
-    }
-    if (filterMode === "PENDING") {
-      return (
-        c.financeStatus !== "CLEARED" ||
-        c.academicStatus !== "CLEARED" ||
-        c.affairsStatus !== "CLEARED"
-      );
-    }
-    return true;
-  });
+  const officersAt = (d: string) => staff.filter((s) => s.role === 'officer' && s.desk === d).length;
+  const busiest = st ? [...st.offices].sort((a, b) => b.waiting + b.hold - (a.waiting + a.hold))[0] : null;
+  const maxWeek = st ? Math.max(10, ...st.weeks) : 10;
+  const scale = 150 / maxWeek;
+  const pct = (n: number) => (st && st.total ? `${(n / st.total) * 100}%` : '0%');
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-16 font-sans">
-      {/* Top Navigation Bar with Official Crest Logo */}
-      <header className="bg-[#0b2b6b] text-white border-b border-[#081e4a] shadow-md sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center space-x-3.5">
-            <div className="w-10 h-10 rounded-lg bg-white/10 p-1 flex items-center justify-center border border-white/20 shadow-sm">
-              <BlueCrestLogo className="w-8 h-8" />
-            </div>
-            <div>
-              <div className="text-base font-bold tracking-tight text-white flex items-center space-x-2">
-                <span>BlueCrest University College</span>
+    <CoordinatorShell
+      name={session?.name}
+      ready={!!students}
+      error={error}
+      onRetry={reload}
+      title={`${classOf} clearance`}
+      subtitle={opened ? `Opened ${day(opened)}. Figures update live.` : undefined}
+      actions={
+        <button onClick={exportReport} className={cx(btn.base, btn.sm, btn.secondary)}>
+          <Icon name="download" size={18} />
+          Report
+        </button>
+      }
+    >
+      {st && (
+        <>
+          <Panel className="flex flex-wrap gap-y-4 py-[22px]">
+            <div className="flex flex-[1_1_320px] flex-col gap-2 px-7">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-[17px] font-semibold text-ink">Fully cleared</h2>
+                <span className="tabular text-sm text-ink-muted">
+                  {st.fully} of {st.total.toLocaleString('en-GB')}
+                </span>
               </div>
-              <div className="text-xs text-blue-200 font-medium">
-                ExitFlow Clearance &amp; Alumni Coordinator Hub
+              <div className="h-3 overflow-hidden rounded-full bg-[#EEF1F5]">
+                <div className="h-full rounded-full bg-cleared" style={{ width: pct(st.fully) }} />
               </div>
+              <div className="text-sm text-ink-muted">{st.total ? ((st.fully / st.total) * 100).toFixed(1) : 0}% of the cohort.</div>
             </div>
-          </div>
+            <Big n={String(st.withHold)} label="Students with a hold" />
+            <Big n={`${st.slowest.medianDays} days`} label={`Slowest office: ${DESK_METADATA[st.slowest.desk].name}`} />
+            <Big n={String(st.weeks[5])} label="Cleared this week" />
+          </Panel>
 
-          <div className="flex items-center space-x-3">
-            <div className="hidden sm:flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-blue-950/80 border border-blue-400/30 text-xs text-blue-200">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span>
-                Coordinator: <strong className="text-white">{loggedOfficer.name}</strong>
-              </span>
-            </div>
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+            <Panel>
+              <PanelHeader title="Where students are by office">
+                <div className="flex flex-wrap gap-3.5 text-[13px]">
+                  {[
+                    ['bg-cleared', 'Cleared'],
+                    ['bg-[#E0892F]', 'On hold'],
+                    ['bg-[#C3CCDD]', 'Waiting'],
+                  ].map(([c, l]) => (
+                    <span key={l} className="flex items-center gap-1.5">
+                      <span className={cx('h-2.5 w-2.5 rounded-sm', c)} />
+                      {l}
+                    </span>
+                  ))}
+                </div>
+              </PanelHeader>
+              <div className="flex flex-col gap-4 p-5 sm:p-[22px]">
+                {st.offices.map((o) => (
+                  <div key={o.desk} className="grid grid-cols-[minmax(0,1fr)_80px] items-center gap-x-3.5 gap-y-1 sm:grid-cols-[140px_minmax(0,1fr)_92px]">
+                    <div className="text-sm font-semibold text-ink">{DESK_METADATA[o.desk].name}</div>
+                    <div className="col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto">
+                      <div className="flex h-3.5 gap-0.5" role="img" aria-label={`${o.cleared} cleared, ${o.hold} on hold, ${o.waiting} waiting`}>
+                        <span className="rounded-l bg-cleared" style={{ width: pct(o.cleared) }} />
+                        <span className="bg-[#E0892F]" style={{ width: pct(o.hold) }} />
+                        <span className="rounded-r bg-[#C3CCDD]" style={{ width: pct(o.waiting) }} />
+                      </div>
+                      <div className="tabular pt-1 text-[13px] text-ink-muted">
+                        {o.cleared} cleared, {o.hold} on hold, {o.waiting} waiting
+                      </div>
+                    </div>
+                    <div className={cx('tabular col-start-2 row-start-1 text-right text-sm sm:col-start-auto sm:row-start-auto', o.medianDays > 5 && 'font-bold text-danger')}>
+                      {o.medianDays} days
+                      <div className="text-[13px] font-normal text-ink-muted">median</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Panel>
 
-            <button
-              onClick={handleSignOut}
-              className="px-3.5 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-xs font-semibold text-white transition-colors shadow-sm cursor-pointer"
-            >
-              Sign Out
-            </button>
-          </div>
-        </div>
-
-        {/* Global Hub Navigation Sub-Bar */}
-        <div className="bg-[#081e4a] border-t border-blue-900/60 px-4 sm:px-6 lg:px-8 py-2">
-          <div className="max-w-7xl mx-auto flex items-center space-x-1 sm:space-x-2 overflow-x-auto text-xs">
-            <Link
-              href="/dashboard/student"
-              className="px-3 py-1.5 rounded-md text-blue-200 hover:text-white hover:bg-blue-900/50 transition-colors whitespace-nowrap"
-            >
-              Student Clearance
-            </Link>
-            <Link
-              href="/dashboard/portfolio"
-              className="px-3 py-1.5 rounded-md text-blue-200 hover:text-white hover:bg-blue-900/50 transition-colors whitespace-nowrap"
-            >
-              Technical Portfolio
-            </Link>
-            <Link
-              href="/dashboard/jobs"
-              className="px-3 py-1.5 rounded-md text-blue-200 hover:text-white hover:bg-blue-900/50 transition-colors whitespace-nowrap"
-            >
-              Career Matcher
-            </Link>
-            <Link
-              href="/dashboard/certificate"
-              className="px-3 py-1.5 rounded-md text-blue-200 hover:text-white hover:bg-blue-900/50 transition-colors whitespace-nowrap"
-            >
-              Exit Certificate
-            </Link>
-            <Link
-              href="/dashboard/staff"
-              className="px-3 py-1.5 rounded-md text-blue-200 hover:text-white hover:bg-blue-900/50 transition-colors whitespace-nowrap"
-            >
-              Staff Desk
-            </Link>
-            <span className="px-3 py-1.5 rounded-md bg-[#f59e0b] text-slate-950 font-black shadow-sm whitespace-nowrap">
-              Coordinator Hub
-            </span>
-            <Link
-              href="/verify"
-              className="px-3 py-1.5 rounded-md text-blue-200 hover:text-white hover:bg-blue-900/50 transition-colors whitespace-nowrap"
-            >
-              Public Verifier
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Workspace */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
-        {/* Banner Alert for Action Confirmation */}
-        {alertMessage && (
-          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center space-x-2 shadow-sm">
-            <svg className="w-4 h-4 text-emerald-600 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-            </svg>
-            <span>{alertMessage}</span>
-          </div>
-        )}
-
-        {/* 4 Metric KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Card 1: Final Year Candidates */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
-            <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-              Final Year Candidates
-            </div>
-            <div className="flex items-baseline justify-between">
-              <div className="text-3xl font-black text-[#0b2b6b]">{totalCandidates}</div>
-              <span className="px-2.5 py-0.5 rounded-md bg-blue-50 text-[#0b2b6b] border border-blue-200 text-xs font-bold">
-                BSc IT &amp; BBA Cohort
-              </span>
-            </div>
-          </div>
-
-          {/* Card 2: Fully Cleared */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
-            <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-              Fully Cleared (3/3)
-            </div>
-            <div className="flex items-baseline justify-between">
-              <div className="text-3xl font-black text-emerald-600">{fullyClearedCount}</div>
-              <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
-                {Math.round((fullyClearedCount / totalCandidates) * 100)}% Cleared
-              </span>
-            </div>
-          </div>
-
-          {/* Card 3: Conferred Alumni */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
-            <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-              Conferred Alumni
-            </div>
-            <div className="flex items-baseline justify-between">
-              <div className="text-3xl font-black text-[#0b2b6b]">{conferredCount}</div>
-              <span className="px-2.5 py-0.5 rounded-md bg-purple-50 text-purple-800 border border-purple-200 text-xs font-bold">
-                {conferredCount > 0 ? "Roll Active" : "Awaiting Action"}
-              </span>
-            </div>
-          </div>
-
-          {/* Card 4: Academic Session & Institutional Affiliation */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
-            <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-              Academic Session
-            </div>
-            <div className="flex items-baseline justify-between">
-              <div className="text-2xl font-black text-slate-900">{loggedOfficer.academicSession}</div>
-              <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-bold">
-                Affiliated: UEW
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Graduating Class Roll Master Table Container */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          {/* Header & Controls */}
-          <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-xl font-black text-[#0b2b6b] tracking-tight">
-                Graduating Class Clearance &amp; Alumni Roll
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Logged Officer: <strong className="text-slate-800">{loggedOfficer.name}</strong> ({loggedOfficer.role})
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                onClick={handleExportCSV}
-                className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold border border-slate-300 transition-colors flex items-center space-x-1.5 shadow-sm cursor-pointer"
-              >
-                <svg className="w-4 h-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            <Panel>
+              <PanelHeader title="Students fully cleared per week" />
+              <div className="p-5 sm:p-[22px]">
+                <svg viewBox="0 0 520 220" className="w-full" role="img" aria-label={`Students fully cleared per week, oldest first: ${st.weeks.join(', ')}`}>
+                  {[0, 0.5, 1].map((f) => {
+                    const v = Math.round(maxWeek * f);
+                    const y = 190 - v * scale;
+                    return (
+                      <g key={f}>
+                        <line x1="40" x2="510" y1={y} y2={y} stroke="#EEF1F5" />
+                        <text x="32" y={y + 4} fontSize="11" fill="#5A6478" textAnchor="end">
+                          {v}
+                        </text>
+                      </g>
+                    );
+                  })}
+                  {st.weeks.map((v, i) => (
+                    <g key={i}>
+                      <rect x={58 + i * 76} y={190 - v * scale} width="44" height={Math.max(v * scale, 0.5)} rx="4" fill={i === 5 ? '#7FD3B3' : '#0E9F6E'} />
+                      <text x={80 + i * 76} y={184 - v * scale} fontSize="12" fontWeight="600" fill="#0F1B3D" textAnchor="middle">
+                        {v}
+                      </text>
+                      <text x={80 + i * 76} y="208" fontSize="11" fill="#5A6478" textAnchor="middle">
+                        {i === 5 ? 'This wk' : `${5 - i} wk ago`}
+                      </text>
+                    </g>
+                  ))}
                 </svg>
-                <span>Export CSV Roll</span>
-              </button>
-
-              <Link
-                href="/verify"
-                className="px-4 py-2 rounded-xl bg-[#0b2b6b] hover:bg-blue-900 text-white text-xs font-bold transition-colors flex items-center space-x-1.5 shadow-sm"
-              >
-                <svg className="w-4 h-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-                <span>Public Verifier</span>
-              </Link>
-            </div>
+                <p className="pt-1.5 text-[13px] text-ink-muted">This week is still in progress.</p>
+              </div>
+            </Panel>
           </div>
 
-          {/* Search & Filter Toolbar */}
-          <div className="p-4 bg-slate-50/60 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-sm">
-              <input
-                type="text"
-                placeholder="Search candidate name, ID, or programme..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b] bg-white"
-              />
-              <svg className="w-4 h-4 text-slate-400 absolute left-3 top-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
-
-            <div className="flex items-center space-x-1">
-              {(["ALL", "CLEARED", "CONFERRED", "PENDING"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  onClick={() => setFilterMode(mode)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    filterMode === mode
-                      ? "bg-[#0b2b6b] text-white shadow-sm"
-                      : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
-                  }`}
-                >
-                  {mode}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-extrabold tracking-wider text-[10px]">
-                <tr>
-                  <th className="py-3 px-4">Student Candidate</th>
-                  <th className="py-3 px-4">ID &amp; Programme</th>
-                  <th className="py-3 px-4 text-center">Finance</th>
-                  <th className="py-3 px-4 text-center">Academic</th>
-                  <th className="py-3 px-4 text-center">Affairs</th>
-                  <th className="py-3 px-4 text-center">Conferred Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredCandidates.map((candidate) => {
-                  const isAllCleared =
-                    candidate.financeStatus === "CLEARED" &&
-                    candidate.academicStatus === "CLEARED" &&
-                    candidate.affairsStatus === "CLEARED";
-                  const isConferred = candidate.conferralStatus === "CONFERRED";
-
-                  return (
-                    <tr key={candidate.id} className="hover:bg-slate-50/80 transition-colors">
-                      {/* Col 1: Student Name & Email */}
-                      <td className="py-4 px-4">
-                        <div className="font-bold text-slate-900 text-sm">
-                          {candidate.fullName}
-                        </div>
-                        <div className="text-slate-500 text-[11px]">{candidate.email}</div>
-                      </td>
-
-                      {/* Col 2: Student ID & Programme */}
-                      <td className="py-4 px-4">
-                        <span className="font-mono font-bold text-[#0b2b6b] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded text-[11px]">
-                          {candidate.studentId}
-                        </span>
-                        <div className="text-slate-600 font-medium text-[11px] mt-1">
-                          {candidate.programme}
-                        </div>
-                      </td>
-
-                      {/* Col 3: Finance Status */}
-                      <td className="py-4 px-4 text-center">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                            candidate.financeStatus === "CLEARED"
-                              ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                              : candidate.financeStatus === "FLAGGED"
-                              ? "bg-rose-100 text-rose-800 border border-rose-300"
-                              : "bg-amber-100 text-amber-800 border border-amber-300"
-                          }`}
-                        >
-                          {candidate.financeStatus === "CLEARED" ? "✓ CLEARED" : candidate.financeStatus}
-                        </span>
-                      </td>
-
-                      {/* Col 4: Academic Status */}
-                      <td className="py-4 px-4 text-center">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                            candidate.academicStatus === "CLEARED"
-                              ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                              : candidate.academicStatus === "FLAGGED"
-                              ? "bg-rose-100 text-rose-800 border border-rose-300"
-                              : "bg-amber-100 text-amber-800 border border-amber-300"
-                          }`}
-                        >
-                          {candidate.academicStatus === "CLEARED" ? "✓ CLEARED" : candidate.academicStatus}
-                        </span>
-                      </td>
-
-                      {/* Col 5: Affairs Status */}
-                      <td className="py-4 px-4 text-center">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                            candidate.affairsStatus === "CLEARED"
-                              ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                              : candidate.affairsStatus === "FLAGGED"
-                              ? "bg-rose-100 text-rose-800 border border-rose-300"
-                              : "bg-amber-100 text-amber-800 border border-amber-300"
-                          }`}
-                        >
-                          {candidate.affairsStatus === "CLEARED" ? "✓ CLEARED" : candidate.affairsStatus}
-                        </span>
-                      </td>
-
-                      {/* Col 6: Conferred Status */}
-                      <td className="py-4 px-4 text-center">
-                        {isConferred ? (
-                          <div className="space-y-0.5">
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 text-purple-800 border border-purple-300">
-                              ALUMNI CONFERRED
-                            </span>
-                            <div className="font-mono text-[10px] text-purple-900 font-bold">
-                              {candidate.alumniId}
-                            </div>
-                          </div>
-                        ) : isAllCleared ? (
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                            READY FOR CONFERRAL
-                          </span>
-                        ) : (
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
-                            AWAITING DESKS
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Col 7: Actions */}
-                      <td className="py-4 px-4 text-right">
-                        {isConferred ? (
-                          <span className="text-purple-700 font-bold text-xs flex items-center justify-end space-x-1">
-                            <span>Conferred ✓</span>
-                          </span>
-                        ) : isAllCleared ? (
-                          <button
-                            onClick={() => handleConferAlumni(candidate.id)}
-                            className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors shadow-sm cursor-pointer"
-                          >
-                            Confer Alumni Status
-                          </button>
-                        ) : (
-                          <span className="text-slate-400 font-medium italic text-[11px]">
-                            Desk Audit Incomplete
-                          </span>
-                        )}
-                      </td>
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+            <Panel>
+              <PanelHeader title="Waiting longest">
+                <Link href="/dashboard/coordinator/students?status=hold" className="text-sm font-semibold text-navy">
+                  All {st.withHold} with a hold
+                </Link>
+              </PanelHeader>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[520px] text-left">
+                  <thead className="text-[13px] font-semibold text-ink-muted">
+                    <tr>
+                      <th className="px-[22px] py-2.5">Student</th>
+                      <th className="px-3 py-2.5">Stuck at</th>
+                      <th className="px-3 py-2.5 text-right">Days</th>
+                      <th className="px-[22px] py-2.5" />
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody>
+                    {st.waitingLongest.map(({ s, desk, days, hold }) => (
+                      <tr key={s.id} className="border-t border-line-soft">
+                        <td className="px-[22px] py-3 font-semibold text-ink">{s.fullName}</td>
+                        <td className="px-3 py-3 text-sm">
+                          {DESK_METADATA[desk].name}
+                          {hold ? ', on hold' : ''}
+                        </td>
+                        <td className={cx('tabular px-3 py-3 text-right', days >= 7 ? 'font-bold text-danger' : days >= 5 && 'font-semibold text-hold-ink')}>{days}</td>
+                        <td className="px-[22px] py-3 text-right">
+                          <a
+                            href={`mailto:${DESK_EMAIL[desk]}?subject=${encodeURIComponent(`Clearance: ${s.fullName} (${s.indexNumber})`)}&body=${encodeURIComponent(`${s.fullName} has been waiting ${days} days on ${DESK_METADATA[desk].name}. Could you review them today?`)}`}
+                            className={cx(btn.base, btn.sm, btn.secondary)}
+                          >
+                            Nudge office
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Panel>
 
-          {filteredCandidates.length === 0 && (
-            <div className="p-8 text-center text-slate-500 text-xs">
-              No graduating candidates matched the filter query.
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="border-t border-slate-200 pt-6 text-center text-xs text-slate-500 space-y-1">
-          <div className="font-semibold text-slate-700">
-            BlueCrest University College • Directorate of Alumni Relations &amp; Exit Affairs
+            <Panel>
+              <PanelHeader title="Needs your attention" />
+              <div className="flex flex-col gap-3.5 p-5 text-sm sm:p-[22px]">
+                {busiest && busiest.waiting + busiest.hold > 0 && (
+                  <div className="flex items-start gap-3">
+                    <Icon name="hold" size={20} className="text-danger" />
+                    <div>
+                      <strong className="text-ink">
+                        {DESK_METADATA[busiest.desk].name} has {busiest.waiting + busiest.hold} students not cleared
+                      </strong>
+                      <div className="text-ink-muted">
+                        {officersAt(busiest.desk) <= 1 ? `Only ${officersAt(busiest.desk) || 'no'} officer${officersAt(busiest.desk) === 1 ? ' is' : 's are'} set up there. Add another officer?` : `${officersAt(busiest.desk)} officers are set up there.`}
+                      </div>
+                      <Link href="/dashboard/coordinator/setup" className="font-semibold text-navy">
+                        Manage officers
+                      </Link>
+                    </div>
+                  </div>
+                )}
+                {DESK_ORDER.filter((d) => officersAt(d) === 0 && staff.length > 0).map((d) => (
+                  <div key={d} className="flex items-start gap-3">
+                    <Icon name="users" size={20} className="text-hold-ink" />
+                    <div>
+                      <strong className="text-ink">{DESK_METADATA[d].name} has no officer</strong>
+                      <div className="text-ink-muted">Nobody can clear students there yet.</div>
+                    </div>
+                  </div>
+                ))}
+                {st.withHold === 0 && <p className="text-ink-muted">Nothing needs you right now.</p>}
+              </div>
+            </Panel>
           </div>
-          <div>Kokomlemle Campus, Accra • Affiliated to University of Education, Winneba (UEW)</div>
-        </div>
-      </main>
-    </div>
+        </>
+      )}
+    </CoordinatorShell>
   );
 }

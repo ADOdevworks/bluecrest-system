@@ -1,149 +1,288 @@
 ﻿'use client';
 
-import React, { useState } from 'react';
-import BlueCrestLogo from '../../components/BlueCrestLogo';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import PublicPage from '@/components/PublicPage';
+import { Icon } from '@/components/ui/Icon';
+import { Stamp, officerInitials, stampDate } from '@/components/ui/Stamp';
+import { Panel, Tag, btn, cx } from '@/components/ui/primitives';
+import { DESK_SHORT, DESK_ORDER, certificateCode, getStoredCandidates, calculateClearanceProgress } from '@/lib/clearance-ledger';
+import { api, BACKEND, type PublicPortfolio, type VerifiedCertificate } from '@/lib/data';
+import { day, firstName } from '@/lib/format';
 
-export default function PublicVerifyPage() {
-  const [tokenInput, setTokenInput] = useState('BCUC-CLR-300622032480-2025-VALID');
-  const [hasQueried, setHasQueried] = useState(true);
+const field = 'h-12 w-full rounded-[10px] border border-line-input bg-white px-3.5 text-ink';
 
-  const isValidToken =
-    tokenInput.trim().toUpperCase() === 'BCUC-CLR-300622032480-2025-VALID' ||
-    tokenInput.trim() === '300622032480';
+function VerifyInner() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const initial = (params.get('code') || '').toUpperCase();
+  const [code, setCode] = useState(initial);
+  const [org, setOrg] = useState('');
+  const [state, setState] = useState<'idle' | 'loading' | 'valid' | 'invalid' | 'error'>(initial ? 'loading' : 'idle');
+  const [cert, setCert] = useState<VerifiedCertificate | null>(null);
+  const [folio, setFolio] = useState<PublicPortfolio | null>(null);
+  const [checkedAt, setCheckedAt] = useState('');
+  const [demo, setDemo] = useState('');
+  const ran = useRef('');
+
+  const run = async (c: string, o = '') => {
+    if (!c.trim()) return;
+    setState('loading');
+    try {
+      const res = await api.verifyCertificate(c.trim().toUpperCase(), o.trim() || 'Not given');
+      setCheckedAt(new Date().toISOString());
+      setCert(res);
+      setState(res ? 'valid' : 'invalid');
+      setFolio(res ? await api.publicPortfolio(res.student.indexNumber).catch(() => null) : null);
+    } catch {
+      setState('error');
+    }
+  };
+
+  useEffect(() => {
+    // Run once per code, so one visit logs one check.
+    if (initial && ran.current !== initial) {
+      ran.current = initial;
+      run(initial);
+    }
+    if (BACKEND === 'local') {
+      const s = getStoredCandidates().find((x) => calculateClearanceProgress(x).isFullyCleared);
+      if (s) setDemo(certificateCode(s));
+    } else setDemo('EXF-2025-BXA4-9387');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial]);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    router.replace(`/verify?code=${encodeURIComponent(code.trim().toUpperCase())}`, { scroll: false });
+    run(code, org);
+  };
+
+  const form = (
+    <Panel className="flex flex-col gap-5 p-6 sm:p-8">
+      <div className="flex flex-col gap-1.5">
+        <h1 className="font-display text-[28px] font-bold tracking-[-0.02em] text-ink sm:text-[34px]">Verify a BlueCrest graduate</h1>
+        <p className="text-ink-muted">Enter the code printed on the clearance certificate, or scan its QR code. The answer comes straight from BlueCrest’s records.</p>
+      </div>
+      <form onSubmit={submit} className="grid gap-4 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] sm:items-end">
+        <label className="flex flex-col gap-1.5 text-[15px] font-semibold text-ink">
+          Certificate code
+          <input
+            className={cx(field, 'tabular uppercase tracking-wide')}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="EXF-2025-XXXX-XXXX"
+            autoComplete="off"
+            spellCheck={false}
+            required
+            aria-invalid={state === 'invalid'}
+          />
+        </label>
+        <label className="flex flex-col gap-1.5 text-[15px] font-semibold text-ink">
+          <span>
+            Your organisation <span className="font-normal text-ink-muted">Optional</span>
+          </span>
+          <input className={field} value={org} onChange={(e) => setOrg(e.target.value)} placeholder="Shown to the graduate" />
+        </label>
+        <button type="submit" disabled={state === 'loading'} className={cx(btn.base, btn.lg, btn.primary)}>
+          {state === 'loading' ? 'Checking…' : 'Verify'}
+        </button>
+      </form>
+      {demo && state !== 'valid' && (
+        <p className="text-sm text-ink-muted">
+          Demo:{' '}
+          <button
+            onClick={() => {
+              setCode(demo);
+              router.replace(`/verify?code=${demo}`, { scroll: false });
+              run(demo, org);
+            }}
+            className="tabular font-semibold text-navy underline underline-offset-2"
+          >
+            {demo}
+          </button>
+        </p>
+      )}
+    </Panel>
+  );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-16 font-sans">
-      {/* Top Header */}
-      <header className="bg-[#0b2b6b] text-white border-b-4 border-[#f59e0b] shadow-md">
-        <div className="max-w-5xl mx-auto px-4 h-20 flex items-center justify-between">
-          <div className="flex items-center space-x-3.5">
-            <BlueCrestLogo size={46} />
-            <div>
-              <div className="flex items-center space-x-2">
-                <span className="font-black text-lg tracking-wider text-white">BLUECREST</span>
-                <span className="bg-[#f59e0b] text-[#0b2b6b] text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded">
-                  VERIFIER
-                </span>
-              </div>
-              <p className="text-[11px] text-blue-200 font-medium">
-                Autonomous Credential & Clearance Authenticator
-              </p>
+    <PublicPage tagline="Certificate verification for employers">
+      {state === 'valid' && cert ? (
+        <>
+          <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#BFE6D3] bg-cleared-bg px-5 py-4">
+            <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-cleared text-white">
+              <Icon name="check" size={20} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="font-semibold text-cleared-ink">Valid certificate. This graduate cleared every BlueCrest office.</div>
+              <div className="tabular text-sm text-cleared-ink/80">Checked {new Date(checkedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
             </div>
-          </div>
-          <a
-            href="/dashboard/student"
-            className="text-xs font-bold text-blue-200 hover:text-white underline"
-          >
-            ← Back to Student View
-          </a>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="max-w-3xl mx-auto px-4 mt-8 space-y-6">
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm text-center space-y-4">
-          <div className="w-14 h-14 bg-blue-50 rounded-2xl border border-blue-200 flex items-center justify-center mx-auto">
-            <BlueCrestLogo size={36} />
-          </div>
-          <h1 className="text-2xl font-black text-slate-900">
-            Institutional Exit Credential Verification
-          </h1>
-          <p className="text-xs text-slate-500 max-w-lg mx-auto">
-            Enter candidate Index Number or zero-knowledge clearance verification token to confirm graduation legitimacy.
-          </p>
-
-          {/* Search Box */}
-          <div className="flex flex-col sm:flex-row gap-2 pt-2">
-            <input
-              type="text"
-              value={tokenInput}
-              onChange={(e) => setTokenInput(e.target.value)}
-              placeholder="e.g. BCUC-CLR-300622032480-2025-VALID or 300622032480"
-              className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0b2b6b]"
-            />
             <button
-              onClick={() => setHasQueried(true)}
-              className="bg-[#0b2b6b] hover:bg-blue-900 text-white font-extrabold text-xs px-6 py-3 rounded-xl transition cursor-pointer"
+              onClick={() => {
+                setState('idle');
+                setCode('');
+                router.replace('/verify', { scroll: false });
+              }}
+              className={cx(btn.base, btn.sm, btn.secondary)}
             >
-              Verify Record
+              Check another
             </button>
           </div>
-        </div>
 
-        {/* Verification Result Card */}
-        {hasQueried && (
-          <div>
-            {isValidToken ? (
-              <div className="bg-white rounded-3xl border-2 border-emerald-500 shadow-lg p-6 sm:p-8 space-y-6">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-black">
-                      ✓
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-black uppercase text-emerald-700 tracking-wider block">
-                        Verified Valid Clearance Record
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+            <Panel className="flex flex-col gap-6 p-6 sm:p-7">
+              <div>
+                <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] text-ink">{cert.student.fullName}</h1>
+                <div className="text-ink-muted">
+                  {cert.student.programme}
+                  {cert.student.academicStanding ? `, ${cert.student.academicStanding}` : ''}
+                </div>
+              </div>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2">
+                {[
+                  ['Student ID', cert.student.indexNumber],
+                  ['Class', cert.student.classOf],
+                  ['Cleared on', day(cert.issuedAt)],
+                  ['Certificate code', cert.code],
+                  ['Issued by', 'Academic Registry'],
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-sm text-ink-muted">{k}</dt>
+                    <dd className="tabular font-semibold text-ink">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div>
+                <h3 className="pb-3 text-sm font-semibold text-ink-muted">Office stamps</h3>
+                <ul className="flex flex-wrap gap-4">
+                  {DESK_ORDER.map((k, i) => {
+                    const s = cert.stamps.find((x) => x.office === k);
+                    return (
+                      <li key={k} className="flex w-[78px] flex-col items-center gap-1.5">
+                        <Stamp state="cleared" initials={officerInitials(s?.by)} date={stampDate(s?.at)} index={i} size={56} />
+                        <span className="text-center text-[13px] leading-tight text-ink-muted">{DESK_SHORT[k]}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+              <p className="border-t border-line-soft pt-4 text-sm text-ink-muted">
+                This record is read live from the Registry’s database, not from the PDF. If a printed certificate shows anything different, trust this page.
+              </p>
+            </Panel>
+
+            {folio ? (
+              <Panel className="flex flex-col gap-5 p-6 sm:p-7">
+                <div className="flex flex-col gap-2">
+                  <h2 className="font-display text-[20px] font-semibold text-ink">Portfolio</h2>
+                  {folio.portfolio.bio ? <p className="text-[15px]">{folio.portfolio.bio}</p> : !folio.portfolio.skills.length && <p className="text-[15px] text-ink-muted">No details added yet.</p>}
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {folio.portfolio.skills.map((s) => (
+                      <span key={s} className="rounded-full bg-waiting-bg px-2.5 py-0.5 text-[13px] font-medium text-navy">
+                        {s}
                       </span>
-                      <h2 className="text-xl font-black text-slate-900">Ayornu Derrick Otu</h2>
-                    </div>
-                  </div>
-                  <BlueCrestLogo size={42} />
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                  <div>
-                    <span className="text-slate-400 font-bold block uppercase text-[10px]">Index Number</span>
-                    <span className="font-mono font-bold text-slate-800">300622032480</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 font-bold block uppercase text-[10px]">Programme</span>
-                    <span className="font-bold text-slate-800">BSc. Info Tech</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 font-bold block uppercase text-[10px]">Graduation GPA</span>
-                    <span className="font-black text-emerald-700">3.88 / 4.00</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 font-bold block uppercase text-[10px]">Standing</span>
-                    <span className="font-bold text-[#0b2b6b]">First Class</span>
+                    ))}
                   </div>
                 </div>
-
-                <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-xs">
-                  <span className="text-[10px] font-black uppercase text-slate-400 block">
-                    Institutional Sign-Off Trace
-                  </span>
-                  <div className="grid grid-cols-3 gap-2 text-[11px] font-mono">
-                    <span className="text-emerald-700 font-bold">✓ Finance Cleared</span>
-                    <span className="text-emerald-700 font-bold">✓ Registry Cleared</span>
-                    <span className="text-emerald-700 font-bold">✓ Affairs Cleared</span>
-                  </div>
-                </div>
-
-                <div className="pt-2 flex justify-between items-center text-xs">
-                  <span className="text-slate-400 font-mono text-[11px]">BCUC-CLR-300622032480-2025-VALID</span>
-                  <a
-                    href="https://github.com/ADOdevworks/bluecrest-system"
-                    target="_blank"
-                    className="font-bold text-[#0b2b6b] hover:underline"
-                  >
-                    Inspect Capstone Portfolio ↗
+                <div className="flex flex-wrap gap-2.5">
+                  <a href={`mailto:${folio.student.email}`} className={cx(btn.base, btn.md, btn.primary)}>
+                    <Icon name="mail" size={18} />
+                    Email {firstName(folio.student.fullName)}
                   </a>
+                  <Link href={`/portfolio/${folio.student.indexNumber}`} className={cx(btn.base, btn.md, btn.secondary)}>
+                    Full portfolio
+                  </Link>
                 </div>
-              </div>
+                {folio.portfolio.projects.length > 0 && (
+                  <div className="flex flex-col gap-3 border-t border-line-soft pt-4">
+                    <h3 className="font-semibold text-ink">Projects</h3>
+                    {folio.portfolio.projects.slice(0, 3).map((p) => (
+                      <div key={p.id} className="text-[15px]">
+                        <div className="font-semibold text-ink">{p.title}</div>
+                        <div className="text-ink-muted">{p.description}</div>
+                        <div className="text-sm text-ink-muted">
+                          {p.technologies.join(', ')}
+                          {p.liveUrl && (
+                            <>
+                              {'. '}
+                              <a href={p.liveUrl} target="_blank" rel="noreferrer" className="font-medium text-navy underline">
+                                Live site
+                              </a>
+                            </>
+                          )}
+                          {p.githubUrl && (
+                            <>
+                              {p.liveUrl ? ', ' : '. '}
+                              <a href={p.githubUrl} target="_blank" rel="noreferrer" className="font-medium text-navy underline">
+                                code
+                              </a>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Panel>
             ) : (
-              <div className="bg-rose-50 border-2 border-rose-300 rounded-3xl p-6 text-center space-y-2">
-                <span className="text-xs font-black uppercase tracking-wider text-rose-800">
-                  Record Not Found or Unapproved
-                </span>
-                <p className="text-xs text-rose-700">
-                  The verification token provided does not match any fully approved institutional clearance record.
-                </p>
-              </div>
+              <Panel className="p-6 text-[15px] text-ink-muted">This graduate has not made a portfolio public.</Panel>
             )}
           </div>
-        )}
-      </main>
-    </div>
+          <p className="text-sm text-ink-muted">
+            Something not matching? Contact the Academic Registry at <a className="font-medium text-navy underline" href="mailto:registry@bluecrest.edu.gh">registry@bluecrest.edu.gh</a> and quote the certificate code.
+          </p>
+        </>
+      ) : (
+        <>
+          {form}
+          {state === 'invalid' && (
+            <div role="alert" className="flex items-start gap-3 rounded-2xl border border-danger-line bg-danger-bg px-5 py-4">
+              <Icon name="x" className="mt-0.5 text-danger" />
+              <div>
+                <div className="font-semibold text-danger">No certificate matches that code.</div>
+                <p className="text-[15px] text-ink-body">
+                  Check it against the certificate: codes look like EXF-2025-XXXX-XXXX. If it still fails, the certificate may not be genuine. Contact{' '}
+                  <a className="font-medium text-navy underline" href="mailto:registry@bluecrest.edu.gh">
+                    registry@bluecrest.edu.gh
+                  </a>
+                  .
+                </p>
+              </div>
+            </div>
+          )}
+          {state === 'error' && (
+            <div role="alert" className="rounded-2xl border border-danger-line bg-danger-bg px-5 py-4 text-danger">
+              We could not reach BlueCrest’s records just now. Try again in a minute.
+            </div>
+          )}
+          <div className="grid gap-4 sm:grid-cols-3">
+            {[
+              ['Instant', 'The result comes from the Registry’s live records, not a scanned document.'],
+              ['Free', 'Employers never pay or sign up to check a BlueCrest graduate.'],
+              ['Recorded', 'The graduate sees which organisation checked, so they know you looked.'],
+            ].map(([t, b]) => (
+              <div key={t} className="flex flex-col gap-1 rounded-2xl border border-line bg-white p-5">
+                <span className="self-start">
+                  <Tag tone="cleared" dot={false}>
+                    {t}
+                  </Tag>
+                </span>
+                <p className="pt-1 text-[15px] text-ink-muted">{b}</p>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </PublicPage>
+  );
+}
+
+export default function VerifyPage() {
+  return (
+    <Suspense>
+      <VerifyInner />
+    </Suspense>
   );
 }
