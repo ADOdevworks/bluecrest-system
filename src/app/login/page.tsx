@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ExitFlowLogo } from '@/components/ui/Brand';
 import { btn, cx } from '@/components/ui/primitives';
-import { api, BACKEND, DEMO_LOGINS, type Session } from '@/lib/data';
+import { api, type Session } from '@/lib/data';
 
 const inputCls =
   'h-[50px] w-full rounded-[10px] border border-line-input bg-white px-3.5 text-base font-normal text-ink placeholder:text-[#8A93A6]';
@@ -150,14 +150,6 @@ function Login() {
               <Link href="/activate" className="font-semibold text-navy hover:text-navy-hover">Activate your account</Link> with a code sent to
               your BlueCrest email.
             </p>
-            {BACKEND === 'local' && (
-              <p>
-                Demo workspaces, any password:{' '}
-                <button type="button" className="text-navy underline underline-offset-2" onClick={() => go(DEMO_LOGINS.student, 'demo')}>Student</button>,{' '}
-                <button type="button" className="text-navy underline underline-offset-2" onClick={() => go(DEMO_LOGINS.officer, 'demo')}>Library office</button>,{' '}
-                <button type="button" className="text-navy underline underline-offset-2" onClick={() => go(DEMO_LOGINS.coordinator, 'demo')}>Coordinator</button>
-              </p>
-            )}
           </div>
         </form>
       </main>

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ExitFlowLogo } from '@/components/ui/Brand';
 import { btn, cx } from '@/components/ui/primitives';
-import { api, BACKEND, type Session } from '@/lib/data';
+import { api, type Session } from '@/lib/data';
 
 type Step = 0 | 1 | 2;
 const STEPS = ['Find account', 'Enter code', 'Set password'];
@@ -84,7 +84,6 @@ export default function ActivatePage() {
     if (digits.some((d) => !d)) return setError('Enter all 6 digits of the code.');
     setBusy(true);
     try {
-      // Demo store accepts any 6 digits; Supabase checks the emailed code.
       await api.verifyActivation(email!, digits.join(''));
       setError(null);
       setStep(2);
@@ -161,7 +160,7 @@ export default function ActivatePage() {
               <div className="flex flex-col gap-2.5">
                 <h1 className="font-display text-[28px] font-bold tracking-display text-ink">Check your {isStaff ? 'work' : 'student'} email</h1>
                 <p className="leading-relaxed text-ink-soft">
-                  We sent a 6-digit code to <strong className="break-words text-ink">{email}</strong>. It expires in 10 minutes.{BACKEND === 'local' && ' In this demo, any 6 digits work.'}
+                  We sent a 6-digit code to <strong className="break-words text-ink">{email}</strong>. It expires in 10 minutes.
                 </p>
               </div>
               <fieldset className="flex flex-col gap-2.5">

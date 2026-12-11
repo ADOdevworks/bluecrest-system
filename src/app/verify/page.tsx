@@ -7,8 +7,8 @@ import PublicPage from '@/components/PublicPage';
 import { Icon } from '@/components/ui/Icon';
 import { Stamp, officerInitials, stampDate } from '@/components/ui/Stamp';
 import { Panel, Tag, btn, cx } from '@/components/ui/primitives';
-import { DESK_SHORT, DESK_ORDER, certificateCode, getStoredCandidates, calculateClearanceProgress } from '@/lib/clearance-ledger';
-import { api, BACKEND, type PublicPortfolio, type VerifiedCertificate } from '@/lib/data';
+import { DESK_SHORT, DESK_ORDER } from '@/lib/clearance-ledger';
+import { api, type PublicPortfolio, type VerifiedCertificate } from '@/lib/data';
 import { day, firstName } from '@/lib/format';
 
 const field = 'h-12 w-full rounded-[10px] border border-line-input bg-white px-3.5 text-ink';
@@ -23,7 +23,6 @@ function VerifyInner() {
   const [cert, setCert] = useState<VerifiedCertificate | null>(null);
   const [folio, setFolio] = useState<PublicPortfolio | null>(null);
   const [checkedAt, setCheckedAt] = useState('');
-  const [demo, setDemo] = useState('');
   const ran = useRef('');
 
   const run = async (c: string, o = '') => {
@@ -46,10 +45,6 @@ function VerifyInner() {
       ran.current = initial;
       run(initial);
     }
-    if (BACKEND === 'local') {
-      const s = getStoredCandidates().find((x) => calculateClearanceProgress(x).isFullyCleared);
-      if (s) setDemo(certificateCode(s));
-    } else setDemo('EXF-2025-BXA4-9387');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial]);
 
@@ -89,21 +84,6 @@ function VerifyInner() {
           {state === 'loading' ? 'Checking…' : 'Verify'}
         </button>
       </form>
-      {demo && state !== 'valid' && (
-        <p className="text-sm text-ink-muted">
-          Demo:{' '}
-          <button
-            onClick={() => {
-              setCode(demo);
-              router.replace(`/verify?code=${demo}`, { scroll: false });
-              run(demo, org);
-            }}
-            className="tabular font-semibold text-navy underline underline-offset-2"
-          >
-            {demo}
-          </button>
-        </p>
-      )}
     </Panel>
   );
 
