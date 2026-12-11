@@ -172,6 +172,14 @@ function portfolioFromRows(studentId: string, p: any, projects: any[]): Portfoli
   };
 }
 
+function notFound(id: string) {
+  const v = id.trim();
+  if (!v) return 'Enter your student ID or staff email.';
+  return v.includes('@')
+    ? `We could not find ${v}. Office staff need an invite from the clearance coordinator first.`
+    : `We could not find student ID ${v}. It is the 12-digit number on your ID card.`;
+}
+
 async function must<T>(p: PromiseLike<{ data: T; error: any }>): Promise<T> {
   const { data, error } = await p;
   if (error) throw new DataError(error.message);
@@ -237,13 +245,15 @@ export const api = {
   async startActivation(indexNumber: string): Promise<string> {
     if (isSb) {
       const email = await must(sb().rpc('login_email', { identifier: indexNumber.trim() }));
-      if (!email) throw new DataError(`We could not find student ID ${indexNumber}. It is the 12-digit number on your ID card.`);
+      if (!email) throw new DataError(notFound(indexNumber));
       const { error } = await sb().auth.signInWithOtp({ email: email as string, options: { shouldCreateUser: true } });
-      if (error) throw new DataError(error.message);
+      if (error) throw new DataError(/rate|seconds/i.test(error.message) ? 'We just sent you a code. Wait a minute before asking for another.' : error.message);
       return email as string;
     }
-    const st = L.getStoredCandidates().find((c) => c.indexNumber === indexNumber.trim());
-    if (!st) throw new DataError(`We could not find student ID ${indexNumber || '(empty)'}. It is the 12-digit number on your ID card.`);
+    const key = indexNumber.trim().toLowerCase();
+    if (STAFF[key]) return key;
+    const st = L.getStoredCandidates().find((c) => c.indexNumber === key || c.institutionalEmail.toLowerCase() === key);
+    if (!st) throw new DataError(notFound(indexNumber));
     return st.institutionalEmail;
   },
 
@@ -262,6 +272,10 @@ export const api = {
       const s = await supabaseSession();
       if (!s) throw new DataError('Your account is not linked to a student record yet. Ask Student Affairs.');
       return s;
+    }
+    if (STAFF[email]) {
+      setLocalSession(STAFF[email]);
+      return STAFF[email];
     }
     const st = L.getStoredCandidates().find((c) => c.institutionalEmail === email)!;
     const s: Session = { role: 'student', studentId: st.id, name: st.fullName, email };

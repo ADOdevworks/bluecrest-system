@@ -59,14 +59,14 @@ function Login() {
   return (
     <div className="flex min-h-screen flex-wrap bg-white text-ink-body">
       <aside
-        className="flex min-h-[320px] flex-[1_1_420px] flex-col justify-between gap-12 px-6 py-10 text-white sm:px-14 sm:py-12"
+        className="flex min-h-0 flex-[1_1_420px] flex-col justify-between gap-7 px-6 py-7 sm:gap-12 text-white sm:px-14 sm:py-12"
         style={{
           background:
             'linear-gradient(180deg,rgba(18,48,107,.55) 0%,rgba(18,48,107,.92) 62%,#12306B 100%),#12306B url(/images/placeholder/signin-crowd.jpg) center 25%/cover no-repeat',
         }}
       >
         <ExitFlowLogo tone="light" size={30} />
-        <div className="flex max-w-[440px] flex-col gap-7">
+        <div className="flex max-w-[440px] flex-col gap-4 sm:gap-7">
           <div className="flex gap-3.5" aria-hidden="true">
             <div className="flex h-[72px] w-[72px] -rotate-[9deg] flex-col items-center justify-center rounded-full border-2 border-mint text-[11px] font-bold leading-tight text-mint">
               <span>CLEARED</span>
@@ -77,7 +77,7 @@ function Login() {
               <span>BCUC</span>
             </div>
           </div>
-          <p className="font-display text-[28px] font-semibold leading-tight tracking-display sm:text-[34px]">
+          <p className="font-display text-[25px] font-semibold leading-tight tracking-display sm:text-[34px]">
             One sign-in for students, office staff and coordinators.
           </p>
           <p className="text-[17px] leading-relaxed text-[#C9D4EC]">We open the right workspace for you from your ID or email.</p>
@@ -113,7 +113,7 @@ function Login() {
           <div className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between">
               <label htmlFor="pw" className="text-[15px] font-semibold text-ink">Password</label>
-              <Link href="/activate" className="text-[15px] font-medium text-navy hover:text-navy-hover">Forgot password?</Link>
+              <Link href="/activate?mode=reset" className="text-[15px] font-medium text-navy hover:text-navy-hover">Forgot password?</Link>
             </div>
             <div className="relative">
               <input
@@ -147,8 +147,8 @@ function Login() {
           <div className="flex flex-col gap-2.5 border-t border-line pt-5 text-[15px] leading-normal text-ink-muted">
             <p>
               First time here?{' '}
-              <Link href="/activate" className="font-semibold text-navy hover:text-navy-hover">Activate your account</Link> with the code sent to
-              your student email.
+              <Link href="/activate" className="font-semibold text-navy hover:text-navy-hover">Activate your account</Link> with a code sent to
+              your BlueCrest email.
             </p>
             {BACKEND === 'local' && (
               <p>

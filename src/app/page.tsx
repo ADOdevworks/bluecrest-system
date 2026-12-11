@@ -13,14 +13,6 @@ const SLIDES = [
 ];
 const DELAYS = ['-1s', '6s', '13s'];
 
-const DEMO_STAMPS: { label: string; state: StampState; initials?: string; date?: string }[] = [
-  { label: 'Finance', state: 'cleared', initials: 'LM', date: '10 MAY' },
-  { label: 'Registry', state: 'cleared', initials: 'MG', date: '12 MAY' },
-  { label: 'Student Affairs', state: 'cleared', initials: 'SQ', date: '14 MAY' },
-  { label: 'Library', state: 'hold' },
-  { label: 'Alumni', state: 'cleared', initials: 'KB', date: '15 MAY' },
-];
-
 function Hero() {
   return (
     <section aria-label="ExitFlow" className="group relative bg-navy-deep text-white">
@@ -41,7 +33,7 @@ function Hero() {
         />
       </div>
 
-      <div className="relative mx-auto flex min-h-[640px] max-w-[1264px] flex-col px-5 sm:px-8 md:min-h-[820px] lg:min-h-[880px]">
+      <div className="relative mx-auto flex min-h-[580px] max-w-[1264px] flex-col px-5 sm:px-8 md:min-h-[700px] lg:min-h-[760px]">
         <header className="flex items-center justify-between gap-4 py-[22px]">
           <ExitFlowLogo tone="light" size={30} />
           <nav aria-label="Main" className="flex flex-wrap items-center gap-7 text-[15px] font-medium">
@@ -53,14 +45,10 @@ function Hero() {
           </nav>
         </header>
 
-        <div className="flex max-w-[640px] flex-1 flex-col justify-center gap-6 pb-12 pt-6 md:pb-[170px] md:pt-10">
+        <div className="flex max-w-[640px] flex-1 flex-col justify-center gap-6 pb-12 pt-6 md:pb-16 md:pt-6">
           <h1 className="text-balance font-display text-5xl font-bold leading-[1.02] tracking-tightest text-white md:text-[68px]">
             Every office signs you off. You never join a queue.
           </h1>
-          <p className="max-w-[540px] text-[19px] leading-relaxed text-[#DCE4F5]">
-            Finance, Registry, Student Affairs, Library and Alumni clear BlueCrest&apos;s final-year students online. Watch each
-            stamp land, fix holds from your phone, and leave with a certificate any employer can check.
-          </p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Link href="/login" className={cx(btn.base, btn.lg, btn.mint)}>Start my clearance</Link>
             <Link href="/verify" className={cx(btn.base, btn.lg, 'border border-white/55 bg-navy-deep/35 text-white hover:bg-navy-deep/60')}>
@@ -83,29 +71,6 @@ function Hero() {
         </div>
       </div>
 
-      {/* Live status strip that straddles the photo edge */}
-      <div className="relative z-[2] mx-auto max-w-[1264px] px-5 pb-8 sm:px-8 md:absolute md:inset-x-0 md:-bottom-16 md:pb-0">
-        <div className="flex flex-wrap items-center gap-x-9 gap-y-5 rounded-[18px] bg-white px-7 py-[22px] text-ink-body shadow-lift">
-          <div className="flex min-w-[240px] flex-1 flex-col gap-1">
-            <span className="flex items-center gap-1.5 text-[13px] font-semibold text-cleared-stamp">
-              <span className="h-2 w-2 rounded-full bg-cleared" aria-hidden="true" />
-              Live clearance, updated 2 min ago
-            </span>
-            <span className="font-display text-xl font-semibold text-ink">Ayornu Derrick Otu</span>
-            <span className="text-[15px] text-ink-muted">4 of 5 offices cleared. Library is waiting on one book.</span>
-          </div>
-          <ul className="flex flex-wrap gap-1.5" aria-label="Office stamps">
-            {DEMO_STAMPS.map((s, i) => (
-              <li key={s.label} className="flex w-[84px] flex-col items-center gap-1.5">
-                <Stamp state={s.state} initials={s.initials} date={s.date} index={i} size={52} />
-                <span className={cx('text-center text-[13px] leading-tight', s.state === 'hold' ? 'text-hold-ink' : 'text-ink-soft')}>
-                  {s.label}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
     </section>
   );
 }
@@ -200,7 +165,7 @@ const STEPS = [
 
 function HowItWorks() {
   return (
-    <section id="how" className="mx-auto flex max-w-[1264px] scroll-mt-8 flex-col gap-14 px-5 pb-20 pt-16 sm:px-8 md:pb-28 md:pt-44">
+    <section id="how" className="mx-auto flex max-w-[1264px] scroll-mt-8 flex-col gap-14 px-5 pb-20 pt-16 sm:px-8 md:pb-28 md:pt-24">
       <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-4">
         <h2 className="max-w-[560px] font-display text-[34px] font-semibold leading-[1.1] md:text-[44px] tracking-display text-ink">
           From last exam to certificate in four moves

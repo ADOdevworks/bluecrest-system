@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ExitFlowLogo } from '@/components/ui/Brand';
 import { btn, cx } from '@/components/ui/primitives';
-import { api, BACKEND } from '@/lib/data';
+import { api, BACKEND, type Session } from '@/lib/data';
 
 type Step = 0 | 1 | 2;
 const STEPS = ['Find account', 'Enter code', 'Set password'];
+
+const HOME: Record<Session['role'], string> = { student: '/dashboard/student', officer: '/dashboard/staff', coordinator: '/dashboard/coordinator' };
 
 const inputCls = 'h-[50px] w-full rounded-[10px] border border-line-input bg-white px-3.5 text-base font-normal text-ink';
 
@@ -24,6 +26,12 @@ export default function ActivatePage() {
   const [error, setError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(60);
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
+  const [reset, setReset] = useState(false);
+  const isStaff = studentId.includes('@');
+
+  useEffect(() => {
+    setReset(new URLSearchParams(window.location.search).get('mode') === 'reset');
+  }, []);
 
   useEffect(() => {
     if (step !== 1 || resendIn <= 0) return;
@@ -93,8 +101,8 @@ export default function ActivatePage() {
     if (pw !== pw2) return setError('The two passwords do not match.');
     setBusy(true);
     try {
-      await api.setPassword(email!, pw);
-      router.push('/dashboard/student');
+      const s = await api.setPassword(email!, pw);
+      router.push(HOME[s.role]);
     } catch (err: any) {
       setError(err.message);
       setBusy(false);
@@ -127,12 +135,22 @@ export default function ActivatePage() {
           {step === 0 && (
             <form onSubmit={findAccount} className="flex flex-col gap-7" noValidate>
               <div className="flex flex-col gap-2.5">
-                <h1 className="font-display text-[28px] font-bold tracking-display text-ink">Activate your account</h1>
-                <p className="leading-relaxed text-ink-soft">Enter your student ID. We will email a code to your BlueCrest student address.</p>
+                <h1 className="font-display text-[28px] font-bold tracking-display text-ink">{reset ? 'Reset your password' : 'Activate your account'}</h1>
+                <p className="leading-relaxed text-ink-soft">
+                  Enter your student ID, or your staff email if you work in an office. We will email a code to the address BlueCrest has on file.
+                </p>
               </div>
               <label className="flex flex-col gap-2 text-[15px] font-semibold text-ink">
-                Student ID
-                <input className={cx(inputCls, 'tabular')} inputMode="numeric" value={studentId} onChange={(e) => setStudentId(e.target.value)} placeholder="300622032480" />
+                Student ID or staff email
+                <input
+                  className={cx(inputCls, 'tabular')}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={studentId}
+                  onChange={(e) => setStudentId(e.target.value)}
+                  placeholder="300622032480"
+                />
               </label>
               <button disabled={busy} className={cx(btn.base, btn.lg, btn.primary)}>{busy ? 'Sending…' : 'Send my code'}</button>
             </form>
@@ -141,7 +159,7 @@ export default function ActivatePage() {
           {step === 1 && email && (
             <form onSubmit={checkCode} className="flex flex-col gap-7" noValidate>
               <div className="flex flex-col gap-2.5">
-                <h1 className="font-display text-[28px] font-bold tracking-display text-ink">Check your student email</h1>
+                <h1 className="font-display text-[28px] font-bold tracking-display text-ink">Check your {isStaff ? 'work' : 'student'} email</h1>
                 <p className="leading-relaxed text-ink-soft">
                   We sent a 6-digit code to <strong className="break-words text-ink">{email}</strong>. It expires in 10 minutes.{BACKEND === 'local' && ' In this demo, any 6 digits work.'}
                 </p>
@@ -185,7 +203,7 @@ export default function ActivatePage() {
             <form onSubmit={finish} className="flex flex-col gap-7" noValidate>
               <div className="flex flex-col gap-2.5">
                 <h1 className="font-display text-[28px] font-bold tracking-display text-ink">Set your password</h1>
-                <p className="leading-relaxed text-ink-soft">At least 8 characters. You will use it with your student ID.</p>
+                <p className="leading-relaxed text-ink-soft">At least 8 characters. You will use it with your {isStaff ? 'staff email' : 'student ID'}.</p>
               </div>
               <label className="flex flex-col gap-2 text-[15px] font-semibold text-ink">
                 New password
@@ -195,7 +213,7 @@ export default function ActivatePage() {
                 Type it again
                 <input type="password" autoComplete="new-password" className={inputCls} value={pw2} onChange={(e) => setPw2(e.target.value)} />
               </label>
-              <button disabled={busy} className={cx(btn.base, btn.lg, btn.success)}>Activate and open my clearance</button>
+              <button disabled={busy} className={cx(btn.base, btn.lg, btn.success)}>{busy ? 'Saving…' : reset ? 'Save and sign in' : isStaff ? 'Activate and open my desk' : 'Activate and open my clearance'}</button>
             </form>
           )}
         </div>
